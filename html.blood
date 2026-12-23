@@ -3376,6 +3376,24 @@ pub fn parse_html(input: str) -> Arena {
     p.arena
 }
 
+/// Extract reader-visible text from an HTML string using WHATWG HTML5 parsing.
+///
+/// Equivalent to `parse_html(src).visible_text(ROOT_NODE)` (jsoup `Document.text()`
+/// semantics): skips `<script>`, `<style>`, `<noframes>`, `<iframe>`, `<noscript>`,
+/// `<noembed>`, `<template>`, comments, and doctypes; includes `<title>` text;
+/// treats block-level tags and `<br>`/`<hr>` as word boundaries while keeping inline
+/// tags adjacent; collapses HTML ASCII whitespace to single spaces (preserving
+/// `&nbsp;`, U+00A0); and trims leading/trailing ASCII whitespace.
+pub fn text(src: str) -> str {
+    parse_html(src).visible_text(ROOT_NODE)
+}
+
+/// Parse `src` as HTML5 and return all elements matching `tag_name` (or `"*"` for
+/// all elements) in document order as `TagInfo` records.
+pub fn tags(src: str, tag_name: str) -> Vec<TagInfo> {
+    parse_html(src).tags(tag_name)
+}
+
 priv fn push_utf8_codepoint(mut out: std.bytes.Bytes, cp: u32) {
     let valid = if cp == 0 || cp > 0x10_FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
         0xFFFD

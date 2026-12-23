@@ -693,6 +693,163 @@ pub fn Arena.text_content(dom: Arena, root: NodeId) -> str {
     out.to_str() ?? ""
 }
 
+/// Extracted HTML element summary returned by `html.tags` and `Arena.tags`.
+@derive(Eq, Show)
+pub struct TagInfo {
+    pub node: NodeId
+    pub name: str
+    pub attrs: Vec<Attr> = []
+    pub text: str = ""
+}
+
+/// Look up an attribute value on `tag` by ASCII case-insensitive name.
+pub fn TagInfo.attr(tag: TagInfo, name: str) -> Option<str> {
+    for a in tag.attrs {
+        if eq_ignore_ascii_case(a.name, name) {
+            return .Some(a.value.clone())
+        }
+    }
+    .None
+}
+
+priv fn is_non_visible_tag(tag: str) -> bool {
+    eq_ignore_ascii_case(tag, "script")
+        || eq_ignore_ascii_case(tag, "style")
+        || eq_ignore_ascii_case(tag, "noframes")
+        || eq_ignore_ascii_case(tag, "iframe")
+        || eq_ignore_ascii_case(tag, "noscript")
+        || eq_ignore_ascii_case(tag, "noembed")
+        || eq_ignore_ascii_case(tag, "template")
+}
+
+priv fn is_block_boundary_tag(tag: str) -> bool {
+    tag == "address" || tag == "article" || tag == "aside" || tag == "blockquote"
+        || tag == "body" || tag == "br" || tag == "caption" || tag == "center"
+        || tag == "col" || tag == "colgroup" || tag == "dd" || tag == "details"
+        || tag == "dialog" || tag == "dir" || tag == "div" || tag == "dl"
+        || tag == "dt" || tag == "fieldset" || tag == "figcaption" || tag == "figure"
+        || tag == "footer" || tag == "form" || tag == "frame" || tag == "frameset"
+        || is_heading_tag(tag) || tag == "head" || tag == "header" || tag == "hgroup"
+        || tag == "hr" || tag == "html" || tag == "legend" || tag == "li"
+        || tag == "listing" || tag == "main" || tag == "menu" || tag == "nav"
+        || tag == "ol" || tag == "optgroup" || tag == "option" || tag == "p"
+        || tag == "plaintext" || tag == "pre" || tag == "search" || tag == "section"
+        || tag == "summary" || tag == "table" || tag == "tbody" || tag == "td"
+        || tag == "tfoot" || tag == "th" || tag == "thead" || tag == "title"
+        || tag == "tr" || tag == "ul" || tag == "xmp"
+}
+
+@derive(Copy, Eq)
+priv enum VisibleTextStep {
+    Enter(NodeId)
+    LeaveBlock
+}
+
+/// Extract reader-visible text from the subtree rooted at `root` (jsoup `Document.text()` semantics).
+///
+/// - Skips non-visible elements (`<script>`, `<style>`, `<noframes>`, `<iframe>`,
+///   `<noscript>`, `<noembed>`, `<template>`), comments, and doctypes.
+/// - Includes `<title>` text when traversing a document containing `<head>`.
+/// - Treats block-level elements (`<p>`, `<div>`, `<h1>`..`<h6>`, `<li>`, `<tr>`,
+///   `<td>`, `<th>`, `<br>`, `<hr>`, `<blockquote>`, `<section>`, `<article>`,
+///   `<header>`, `<footer>`, `<nav>`, `<aside>`, `<main>`, `<dt>`, `<dd>`,
+///   `<figcaption>`, `<pre>`, etc.) as word boundaries while keeping inline tags
+///   (`<b>`, `<span>`, `<a>`, etc.) adjacent without inserting spaces.
+/// - Collapses runs of HTML ASCII whitespace (`' '`, `'\t'`, `'\n'`, `'\r'`, `'\x0c'`)
+///   to single ASCII spaces and trims leading/trailing ASCII whitespace; preserves
+///   non-breaking spaces (`&nbsp;`, U+00A0).
+pub fn Arena.visible_text(dom: Arena, root: NodeId) -> str {
+    if root.index() >= dom.nodes.len() { return "" }
+    if dom.nodes[root.index()].is_doctype { return "" }
+    let out = std.bytes.Bytes.new()
+    let pending_space = false
+    let stack: Vec<VisibleTextStep> = [.Enter(root)]
+    while !stack.is_empty() {
+        let last = stack.len() - 1
+        let step = stack[last]
+        stack.truncate(last)
+        match step {
+            .LeaveBlock => {
+                if !out.is_empty() {
+                    pending_space = true
+                }
+            }
+            .Enter(id) => {
+                if id.index() >= dom.nodes.len() { continue }
+                match dom.nodes[id.index()].kind {
+                    .Text(t) => {
+                        for i in 0..t.len() {
+                            let b = t.byte(i)
+                            if is_ascii_ws(b) {
+                                if !out.is_empty() {
+                                    pending_space = true
+                                }
+                            } else {
+                                if pending_space {
+                                    out.push_byte(' ')
+                                    pending_space = false
+                                }
+                                out.push_byte(b)
+                            }
+                        }
+                    }
+                    .Comment(_) => {}
+                    .Document => {
+                        let kids = dom.children_ids(id)
+                        loop (i: u64 = kids.len()) {
+                            if i == 0 { break }
+                            let idx = i - 1
+                            stack.push(.Enter(kids[idx]))
+                            continue(idx)
+                        }
+                    }
+                    .Element(el) => {
+                        if is_non_visible_tag(el.tag) {
+                            continue
+                        }
+                        let is_block = is_block_boundary_tag(el.tag)
+                        if is_block && !out.is_empty() {
+                            pending_space = true
+                        }
+                        let kids = dom.children_ids(id)
+                        if is_block && !kids.is_empty() {
+                            stack.push(.LeaveBlock)
+                        }
+                        loop (i: u64 = kids.len()) {
+                            if i == 0 { break }
+                            let idx = i - 1
+                            stack.push(.Enter(kids[idx]))
+                            continue(idx)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out.to_str() ?? ""
+}
+
+/// Return all elements matching `tag_name` (or `"*"` for all elements) in
+/// document order as `TagInfo` records.
+///
+/// Matches HTML elements ASCII case-insensitively and foreign (SVG/MathML)
+/// elements case-sensitively, mirroring `get_elements_by_tag_name`.
+pub fn Arena.tags(dom: Arena, tag_name: str) -> Vec<TagInfo> {
+    let ids = dom.get_elements_by_tag_name(ROOT_NODE, tag_name)
+    let out: Vec<TagInfo> = Vec.with_capacity(ids.len())
+    for id in ids {
+        if dom.nodes[id.index()].kind is .Element(el) {
+            out.push(TagInfo {
+                node: id,
+                name: el.tag.clone(),
+                attrs: el.attrs.clone(),
+                text: dom.visible_text(id),
+            })
+        }
+    }
+    out
+}
+
 pub fn Arena.set_text_content(mut dom: Arena, target: NodeId, text: str) {
     let idx = target.index()
     let cur = dom.nodes[idx].first_child

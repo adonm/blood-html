@@ -1964,3 +1964,261 @@ test "exposes ascii helpers, parse_fragment alias, and Arena.to_html" {
     assert frag.to_html() == "<div class=\"card\"><p>Hi &amp; bye</p></div>"
     assert frag.to_html() == frag.serialize_html(ROOT_NODE)
 }
+
+test "extracts visible text with block boundaries, inline adjacency, and entity decoding" {
+    // Block boundaries insert single spaces; inline tags stay adjacent
+    assert text("<p>Hello</p><p>world</p>") == "Hello world"
+    assert text("foo<b>bar</b>") == "foobar"
+    assert text("foo <b>bar</b>") == "foo bar"
+    assert text("foo<b> bar</b>") == "foo bar"
+    assert text("foo<b>bar </b>baz") == "foobar baz"
+    assert text("<span>a</span><em>b</em><strong>c</strong><code>d</code><a href=\"/x\">e</a>") == "abcde"
+    assert text("H<sub>2</sub>O and x<sup>2</sup>") == "H2O and x2"
+    assert text("Hello<br>world") == "Hello world"
+    assert text("Hello<br/>world<hr>done") == "Hello world done"
+    assert text("<div><span>Hello</span></div>world") == "Hello world"
+    assert text("Hello<div><span>world</span></div>") == "Hello world"
+    assert text("foo<span></span>bar") == "foobar"
+    assert text("foo<div></div>bar") == "foo bar"
+    assert text("foo<!-- ignored comment -->bar") == "foobar"
+
+    // Structural block elements: headings, sections, lists, dl, tables, figure, pre, select
+    let structured = """
+        <h1>Title</h1>
+        <section>
+          <article>
+            <header>Hdr</header>
+            <main><p>Lead</p><blockquote>Quote</blockquote></main>
+            <aside>Side</aside>
+            <nav>Nav</nav>
+            <footer>Ftr</footer>
+          </article>
+        </section>
+        <ul><li>One<li>Two</ul>
+        <dl><dt>Term<dd>Def</dl>
+        <table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
+        <figure><figcaption>Cap</figcaption></figure>
+        <pre>  x   y
+          z  </pre>
+        <select><option>Opt1<option>Opt2</select>
+        """
+    assert text(structured)
+        == "Title Hdr Lead Quote Side Nav Ftr One Two Term Def A B 1 2 Cap x y z Opt1 Opt2"
+
+    // ASCII whitespace collapsing, trimming, and entity decoding (preserving &nbsp; U+00A0)
+    assert text("  \t\n\r\x0c  Hello \t\n\r\x0c  world  \n\t ") == "Hello world"
+    assert text("<p>A &amp; B &mdash; C &#x2192; &#x1F600;</p>") == "A & B — C → 😀"
+    assert text("<p>a&nbsp;b</p>") == "a\u{00A0}b"
+    assert text("  &nbsp;  ") == "\u{00A0}"
+    assert text("") == ""
+    assert text("   \t\n\r  ") == ""
+}
+
+test "strips non-visible elements and matches jsoup Document.text title semantics" {
+    let page = """
+        <!doctype html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <title>My Blog &amp; Notes</title>
+            <link rel="stylesheet" href="/app.css">
+            <style>body { color: red; } /* <p>not text</p> */</style>
+            <script>let x = 1 < 2; console.log("</p>hidden");</script>
+          </head>
+          <body>
+            <!-- top comment -->
+            <h1>Welcome</h1>
+            <p>Visible <b>copy</b></p>
+            <noscript><p>Enable JS</p></noscript>
+            <iframe><p>Iframe fallback</p></iframe>
+            <noframes><p>No frames</p></noframes>
+            <noembed><p>No embed</p></noembed>
+            <template><p>Inert template text</p></template>
+            <script><!-- <script> var s = '</script>'; --> alert(1);</script>
+            <p>Tail</p>
+          </body>
+        </html>
+        """
+
+    // Full document visible text includes <title> (jsoup Document.text() semantics)
+    assert text(page) == "My Blog & Notes Welcome Visible copy Tail"
+
+    // Scoped Arena.visible_text on <body> omits <head>/<title>
+    let dom = parse_html(page)
+    assert dom.visible_text(ROOT_NODE) == "My Blog & Notes Welcome Visible copy Tail"
+    assert dom.visible_text(dom.body_or_root()) == "Welcome Visible copy Tail"
+
+    // Direct calls on non-visible, comment, doctype, text, and invalid nodes
+    if dom.find_first_tag("script") is .Some(sc) {
+        assert dom.visible_text(sc) == ""
+    } else {
+        assert false
+    }
+    if dom.doctype_node() is .Some(dt) {
+        assert dom.visible_text(dt) == ""
+    } else {
+        assert false
+    }
+    let cmt = dom.create_comment("secret comment")
+    assert dom.visible_text(cmt) == ""
+    let txt = dom.create_text("  spaced\ttext\n ")
+    assert dom.visible_text(txt) == "spaced text"
+    assert dom.visible_text(NodeId { raw: 99999 }) == ""
+
+    // Manually appended children under <template> are also skipped
+    let manual = Arena.new()
+    let tpl = manual.create_element("template")
+    manual.append_child(tpl, manual.create_text("hidden"))
+    manual.append_child(ROOT_NODE, tpl)
+    assert manual.visible_text(ROOT_NODE) == ""
+
+    // Declarative Shadow DOM keeps light DOM separate, while shadow root can be queried explicitly
+    let shadow_dom = parse_html("<div id=\"host\"><template shadowrootmode=\"open\"><p>Shadow</p><p>Text</p></template><p>Light</p></div>")
+    assert shadow_dom.visible_text(ROOT_NODE) == "Light"
+    if shadow_dom.get_element_by_id("host") is .Some(host) {
+        if shadow_dom.shadow_root(host) is .Some(sr) {
+            assert shadow_dom.visible_text(sr) == "Shadow Text"
+        } else {
+            assert false
+        }
+    } else {
+        assert false
+    }
+}
+
+test "handles malformed and truncated html cleanly in html.text" {
+    assert text("<p>First<p>Second") == "First Second"
+    assert text("<b>1<i>2</b>3</i>") == "123"
+    assert text("<div>Hello<script>unclosed secret <b>nope") == "Hello"
+    assert text("<div>Hello<style>body { color: red;") == "Hello"
+    assert text("<p>Keep me</p><div class=\"truncated") == "Keep me"
+    assert text("<p>Before</p><!-- unclosed comment <p>hidden") == "Before"
+    assert text("a<script>ignored</script>b") == "ab"
+}
+
+test "extracts tags and attributes via html.tags and Arena.tags" {
+    let page = """
+        <!doctype html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="description" content="Pure &amp; fast HTML">
+            <link rel="stylesheet" href="/style.css">
+            <link rel="alternate" type="application/rss+xml" title="Feed &mdash; Main" href="/feed.xml?a=1&amp;b=2">
+          </head>
+          <body>
+            <h1 id="top">  Hello <span>World</span>  </h1>
+            <a href="/docs" data-track>Read <b>the</b> docs<script>ignore()</script></a>
+            <a href="/blog" class="nav">Blog</a>
+          </body>
+        </html>
+        """
+
+    let links = tags(page, "link")
+    assert links.len() == 2
+    assert links[0].name == "link"
+    assert links[0].attr("rel") == .Some("stylesheet")
+    assert links[0].attr("HREF") == .Some("/style.css")
+    assert links[0].attr("missing").is_none()
+    assert links[0].text == ""
+
+    assert links[1].attr("rel") == .Some("alternate")
+    assert links[1].attr("type") == .Some("application/rss+xml")
+    assert links[1].attr("title") == .Some("Feed — Main")
+    assert links[1].attr("href") == .Some("/feed.xml?a=1&b=2")
+    assert links[1].attrs.len() == 4
+
+    // Case-insensitive HTML tag name lookup
+    assert tags(page, "LINK") == links
+
+    // Anchors include decoded attributes, boolean attributes, and normalized visible text
+    let anchors = tags(page, "a")
+    assert anchors.len() == 2
+    assert anchors[0].attr("href") == .Some("/docs")
+    assert anchors[0].attr("data-track") == .Some("")
+    assert anchors[0].text == "Read the docs"
+    assert anchors[1].attr("href") == .Some("/blog")
+    assert anchors[1].text == "Blog"
+
+    // Arena.tags pairs with html.tags and exposes valid NodeId handles
+    let dom = parse_html(page)
+    let dom_metas = dom.tags("meta")
+    assert dom_metas == tags(page, "meta")
+    assert dom_metas.len() == 2
+    assert dom_metas[0].attr("charset") == .Some("utf-8")
+    assert dom_metas[1].attr("content") == .Some("Pure & fast HTML")
+    assert dom.tag_of(dom_metas[1].node) == .Some("meta")
+
+    let headings = dom.tags("h1")
+    assert headings.len() == 1
+    assert headings[0].text == "Hello World"
+    assert headings[0].attr("id") == .Some("top")
+    assert dom.visible_text(headings[0].node) == "Hello World"
+
+    // Wildcard "*" returns all elements in document order
+    let all = dom.tags("*")
+    assert all.len() == dom.get_elements_by_tag_name(ROOT_NODE, "*").len()
+    assert all[0].name == "html"
+
+    // Fragment tags (no synthesized html/head/body) and foreign SVG case-sensitive tag names
+    let frag = parse_fragment("<ul><li>One</li><li>Two</li></ul>")
+    assert frag.tags("html").is_empty()
+    let items = frag.tags("li")
+    assert items.len() == 2
+    assert items[0].text == "One" && items[1].text == "Two"
+
+    let svg_dom = parse_html("<svg><defs><lineargradient id=\"g1\"></lineargradient></defs></svg>")
+    assert svg_dom.tags("linearGradient").len() == 1
+    assert svg_dom.tags("lineargradient").is_empty()
+
+    // Non-matching or empty tag name returns empty list
+    assert tags(page, "nonexistent").is_empty()
+    assert tags("", "a").is_empty()
+    assert tags(page, "").is_empty()
+}
+
+priv fn is_normalized_visible_text(s: str) -> bool {
+    let n = s.len()
+    if !s.is_char_boundary(n) { return false }
+    if n == 0 { return true }
+    if is_ascii_ws(s.byte(0)) || is_ascii_ws(s.byte(n - 1)) { return false }
+    let prev_space = false
+    for i in 0..n {
+        let b = s.byte(i)
+        if b == '\t' || b == '\n' || b == '\r' || b == 12 { return false }
+        if b == ' ' {
+            if prev_space { return false }
+            prev_space = true
+        } else {
+            prev_space = false
+        }
+    }
+    true
+}
+
+test "verify visible_text and tags invariants across malformed and arbitrary inputs" {
+    verify.property(name: "visible_text_and_tags_invariants", seed: 1204, trials: 250) { mut t =>
+        let input = match t.pick(3) {
+            0 => gen_malformed_html(mut t)
+            1 => gen_deep_nested_html(mut t)
+            _ => gen_punct_fuzz_html(mut t)
+        }
+        t.show("input", input)
+        let dom = parse_html(input)
+        let vis = dom.visible_text(ROOT_NODE)
+        if !is_normalized_visible_text(vis) { return false }
+        if text(input) != vis { return false }
+
+        let all_tags = dom.tags("*")
+        let all_ids = dom.get_elements_by_tag_name(ROOT_NODE, "*")
+        if all_tags.len() != all_ids.len() { return false }
+        for i in 0..all_tags.len() {
+            let info = all_tags[i]
+            if info.node != all_ids[i] { return false }
+            if dom.tag_of(info.node) != .Some(info.name) { return false }
+            if !is_normalized_visible_text(info.text) { return false }
+            if info.text != dom.visible_text(info.node) { return false }
+        }
+        true
+    }
+}
