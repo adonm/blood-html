@@ -9,95 +9,109 @@ priv fn ascii_lower_b(b: u8) -> u8 {
 }
 
 priv fn is_void_element(tag: str) -> bool {
-    tag == "area" || tag == "base" || tag == "basefont" || tag == "bgsound"
-        || tag == "br" || tag == "col" || tag == "embed" || tag == "frame"
-        || tag == "hr" || tag == "img" || tag == "input" || tag == "keygen"
-        || tag == "link" || tag == "meta" || tag == "param" || tag == "source"
-        || tag == "track" || tag == "wbr"
+    match tag {
+        "area" | "base" | "basefont" | "bgsound" | "br" | "col" | "embed" | "frame"
+        | "hr" | "img" | "input" | "keygen" | "link" | "meta" | "param" | "source"
+        | "track" | "wbr" => true
+        _ => false
+    }
 }
 
 priv fn is_rawtext_tag(tag: str) -> bool {
-    tag == "script" || tag == "style" || tag == "xmp" || tag == "iframe"
-        || tag == "noembed" || tag == "noframes" || tag == "noscript" || tag == "plaintext"
+    match tag {
+        "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "noscript"
+        | "plaintext" => true
+        _ => false
+    }
 }
 
 priv fn is_heading_tag(tag: str) -> bool {
-    tag == "h1" || tag == "h2" || tag == "h3" || tag == "h4" || tag == "h5" || tag == "h6"
+    match tag {
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => true
+        _ => false
+    }
 }
 
 priv fn is_formatting_tag(tag: str) -> bool {
-    tag == "a" || tag == "b" || tag == "big" || tag == "code" || tag == "em"
-        || tag == "font" || tag == "i" || tag == "nobr" || tag == "s"
-        || tag == "small" || tag == "strike" || tag == "strong" || tag == "tt"
-        || tag == "u"
+    match tag {
+        "a" | "b" | "big" | "code" | "em" | "font" | "i" | "nobr" | "s" | "small"
+        | "strike" | "strong" | "tt" | "u" => true
+        _ => false
+    }
 }
 
 priv fn is_html_special_tag(tag: str) -> bool {
-    tag == "address" || tag == "applet" || tag == "area" || tag == "article"
-        || tag == "aside" || tag == "base" || tag == "basefont" || tag == "bgsound"
-        || tag == "blockquote" || tag == "body" || tag == "br" || tag == "button"
-        || tag == "caption" || tag == "center" || tag == "col" || tag == "colgroup"
-        || tag == "dd" || tag == "details" || tag == "dir" || tag == "div"
-        || tag == "dl" || tag == "dt" || tag == "embed" || tag == "fieldset"
-        || tag == "figcaption" || tag == "figure" || tag == "footer" || tag == "form"
-        || tag == "frame" || tag == "frameset" || is_heading_tag(tag) || tag == "head"
-        || tag == "header" || tag == "hgroup" || tag == "hr" || tag == "html"
-        || tag == "iframe" || tag == "img" || tag == "input" || tag == "keygen"
-        || tag == "li" || tag == "link" || tag == "listing" || tag == "main"
-        || tag == "marquee" || tag == "menu" || tag == "meta" || tag == "nav"
-        || tag == "noembed" || tag == "noframes" || tag == "noscript" || tag == "object"
-        || tag == "ol" || tag == "p" || tag == "param" || tag == "plaintext"
-        || tag == "pre" || tag == "script" || tag == "search" || tag == "section"
-        || tag == "select" || tag == "source" || tag == "style" || tag == "summary"
-        || tag == "table" || tag == "tbody" || tag == "td" || tag == "template"
-        || tag == "textarea" || tag == "tfoot" || tag == "th" || tag == "thead"
-        || tag == "title" || tag == "tr" || tag == "track" || tag == "ul"
-        || tag == "wbr" || tag == "xmp"
+    match tag {
+        "address" | "applet" | "area" | "article" | "aside" | "base" | "basefont"
+        | "bgsound" | "blockquote" | "body" | "br" | "button" | "caption" | "center"
+        | "col" | "colgroup" | "dd" | "details" | "dir" | "div" | "dl" | "dt" | "embed"
+        | "fieldset" | "figcaption" | "figure" | "footer" | "form" | "frame" | "frameset"
+        | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "head" | "header" | "hgroup" | "hr"
+        | "html" | "iframe" | "img" | "input" | "keygen" | "li" | "link" | "listing"
+        | "main" | "marquee" | "menu" | "meta" | "nav" | "noembed" | "noframes"
+        | "noscript" | "object" | "ol" | "p" | "param" | "plaintext" | "pre" | "script"
+        | "search" | "section" | "select" | "source" | "style" | "summary" | "table"
+        | "tbody" | "td" | "template" | "textarea" | "tfoot" | "th" | "thead" | "title"
+        | "tr" | "track" | "ul" | "wbr" | "xmp" => true
+        _ => false
+    }
 }
 
 priv fn is_table_section_tag(tag: str) -> bool {
-    tag == "thead" || tag == "tbody" || tag == "tfoot"
+    match tag {
+        "thead" | "tbody" | "tfoot" => true
+        _ => false
+    }
 }
 
 priv fn is_html_foster_target_tag(tag: str) -> bool {
-    tag == "table" || tag == "tbody" || tag == "tfoot" || tag == "thead" || tag == "tr"
+    match tag {
+        "table" | "tbody" | "tfoot" | "thead" | "tr" => true
+        _ => false
+    }
 }
 
 priv fn is_implied_end_tag(tag: str) -> bool {
-    tag == "dd" || tag == "dt" || tag == "li" || tag == "optgroup" || tag == "option"
-        || tag == "p" || tag == "rb" || tag == "rp" || tag == "rt" || tag == "rtc"
+    match tag {
+        "dd" | "dt" | "li" | "optgroup" | "option" | "p" | "rb" | "rp" | "rt" | "rtc" => true
+        _ => false
+    }
 }
 
 priv fn is_head_allowed_tag(tag: str) -> bool {
-    tag == "base" || tag == "basefont" || tag == "bgsound" || tag == "link"
-        || tag == "meta" || tag == "noframes" || tag == "script" || tag == "style"
-        || tag == "template" || tag == "title"
+    match tag {
+        "base" | "basefont" | "bgsound" | "link" | "meta" | "noframes" | "script"
+        | "style" | "template" | "title" => true
+        _ => false
+    }
 }
 
 priv fn is_p_closing_start_tag(tag: str) -> bool {
-    tag == "address" || tag == "article" || tag == "aside" || tag == "blockquote"
-        || tag == "center" || tag == "details" || tag == "dialog" || tag == "dir"
-        || tag == "div" || tag == "dl" || tag == "fieldset" || tag == "figcaption"
-        || tag == "figure" || tag == "footer" || tag == "header" || tag == "hgroup"
-        || tag == "main" || tag == "menu" || tag == "nav" || tag == "ol"
-        || tag == "p" || tag == "search" || tag == "section" || tag == "summary"
-        || tag == "ul"
+    match tag {
+        "address" | "article" | "aside" | "blockquote" | "center" | "details" | "dialog"
+        | "dir" | "div" | "dl" | "fieldset" | "figcaption" | "figure" | "footer"
+        | "header" | "hgroup" | "main" | "menu" | "nav" | "ol" | "p" | "search"
+        | "section" | "summary" | "ul" => true
+        _ => false
+    }
 }
 
 priv fn is_block_end_tag(tag: str) -> bool {
-    tag == "address" || tag == "article" || tag == "aside" || tag == "blockquote"
-        || tag == "button" || tag == "center" || tag == "details" || tag == "dialog"
-        || tag == "dir" || tag == "div" || tag == "dl" || tag == "fieldset"
-        || tag == "figcaption" || tag == "figure" || tag == "footer" || tag == "header"
-        || tag == "hgroup" || tag == "listing" || tag == "main" || tag == "menu"
-        || tag == "nav" || tag == "ol" || tag == "pre" || tag == "search"
-        || tag == "section" || tag == "summary" || tag == "ul"
+    match tag {
+        "address" | "article" | "aside" | "blockquote" | "button" | "center" | "details"
+        | "dialog" | "dir" | "div" | "dl" | "fieldset" | "figcaption" | "figure"
+        | "footer" | "header" | "hgroup" | "listing" | "main" | "menu" | "nav" | "ol"
+        | "pre" | "search" | "section" | "summary" | "ul" => true
+        _ => false
+    }
 }
 
 priv fn is_table_only_tag(tag: str) -> bool {
-    tag == "caption" || tag == "col" || tag == "colgroup" || tag == "frame"
-        || tag == "head" || tag == "tbody" || tag == "td" || tag == "tfoot"
-        || tag == "th" || tag == "thead" || tag == "tr"
+    match tag {
+        "caption" | "col" | "colgroup" | "frame" | "head" | "tbody" | "td" | "tfoot"
+        | "th" | "thead" | "tr" => true
+        _ => false
+    }
 }
 
 priv fn is_svg_html_integration_tag(tag: str) -> bool {
@@ -284,18 +298,79 @@ priv fn is_end_tag_boundary(b: u8) -> bool {
     b == '>' || b == '/' || is_html_ws_byte(b)
 }
 
+priv fn has_nul_byte(s: str) -> bool {
+    for i in 0..s.len() {
+        if s.byte(i) == 0 { return true }
+    }
+    false
+}
+
+priv fn slice_lower_no_nul(input: str, start: u64, end: u64) -> str {
+    let needs_xfm = for i in start..end {
+        let b = input.byte(i)
+        if b == 0 || (b >= 'A' && b <= 'Z') { break true }
+    } else {
+        false
+    }
+    if !needs_xfm {
+        let v: view str = input[start..end]
+        return v.to_owned()
+    }
+    let out = std.bytes.Bytes.with_capacity(end - start)
+    for i in start..end {
+        let b = input.byte(i)
+        if b == 0 {
+            out.push_str("\u{FFFD}")
+        } else {
+            out.push_byte(ascii_lower_b(b))
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn slice_decode_attr(input: str, start: u64, end: u64) -> str {
+    let has_amp = false
+    let has_nul = false
+    for i in start..end {
+        let b = input.byte(i)
+        if b == '&' {
+            has_amp = true
+        } else if b == 0 {
+            has_nul = true
+        }
+    }
+    let v: view str = input[start..end]
+    if !has_amp && !has_nul {
+        return v.to_owned()
+    }
+    if !has_amp {
+        return replace_nul_with_fffd(v.to_owned())
+    }
+    let decoded = decode_entities_slice(input, start, end)
+    if has_nul || has_nul_byte(decoded) {
+        replace_nul_with_fffd(decoded)
+    } else {
+        decoded
+    }
+}
+
 priv fn find_matching_end_tag(input: str, start: u64, tag: str) -> Option<u64> {
-    let needle = "</${tag}"
+    let tlen = tag.len()
     let n = input.len()
-    if start + needle.len() >= n { return .None }
-    let limit = n - needle.len() - 1
-    for i in start..=limit {
-        if starts_ci_at(input, i, needle) {
-            let after = input.byte(i + needle.len())
-            if is_end_tag_boundary(after) {
+    if start + tlen + 2 >= n { return .None }
+    let limit = n - tlen - 3
+    let first_t = if tlen > 0 { ascii_lower_b(tag.byte(0)) } else { 0 }
+    let i = start
+    while i <= limit {
+        if input.byte(i) == '<' && input.byte(i + 1) == '/' {
+            if (tlen == 0 || ascii_lower_b(input.byte(i + 2)) == first_t)
+                && starts_ci_at(input, i + 2, tag)
+                && is_end_tag_boundary(input.byte(i + 2 + tlen))
+            {
                 return .Some(i)
             }
         }
+        i += 1
     }
     .None
 }
@@ -436,8 +511,7 @@ priv fn Tokenizer.scan_start_tag(mut tok: Tokenizer) -> Token {
         tok.pos = n
         return .Eof
     }
-    let tv: view str = tok.input[name_start..i]
-    let tag = replace_nul_with_fffd(ascii_lower(tv.to_owned()))
+    let tag = slice_lower_no_nul(tok.input, name_start, i)
     let attrs: Vec<Attr> = []
     let self_closing = false
 
@@ -476,8 +550,7 @@ priv fn Tokenizer.scan_start_tag(mut tok: Tokenizer) -> Token {
         {
             i += 1
         }
-        let nv: view str = tok.input[a_start..i]
-        let name = replace_nul_with_fffd(ascii_lower(nv.to_owned()))
+        let name = slice_lower_no_nul(tok.input, a_start, i)
         while i < n && is_html_ws_byte(tok.input.byte(i)) { i += 1 }
         if i >= n {
             tok.pos = n
@@ -501,8 +574,7 @@ priv fn Tokenizer.scan_start_tag(mut tok: Tokenizer) -> Token {
                     tok.pos = n
                     return .Eof
                 }
-                let vv: view str = tok.input[v_start..i]
-                value = replace_nul_with_fffd(decode_entities(vv.to_owned()))
+                value = slice_decode_attr(tok.input, v_start, i)
                 i += 1
             } else if vc != '>' {
                 let v_start = i
@@ -513,8 +585,7 @@ priv fn Tokenizer.scan_start_tag(mut tok: Tokenizer) -> Token {
                     tok.pos = n
                     return .Eof
                 }
-                let vv: view str = tok.input[v_start..i]
-                value = replace_nul_with_fffd(decode_entities(vv.to_owned()))
+                value = slice_decode_attr(tok.input, v_start, i)
             }
         }
         if !name.is_empty() && !has_attr_name(attrs, name) {
@@ -539,8 +610,7 @@ priv fn Tokenizer.scan_end_tag(mut tok: Tokenizer) -> Token {
         tok.pos = n
         return .Eof
     }
-    let tv: view str = tok.input[name_start..i]
-    let tag = replace_nul_with_fffd(ascii_lower(tv.to_owned()))
+    let tag = slice_lower_no_nul(tok.input, name_start, i)
     if skip_tag_attrs_to_gt(tok.input, i) is .Some(next_pos) {
         tok.pos = next_pos
         .EndTag(move tag)
@@ -662,16 +732,11 @@ priv fn Tokenizer.scan_comment(mut tok: Tokenizer) -> Token {
 
 priv fn Tokenizer.scan_bogus_comment(mut tok: Tokenizer, start: u64) -> Token {
     let n = tok.input.len()
-    let end_pos = match find_substr_from(tok.input, start, ">") {
-        .Some(p) => {
-            tok.pos = p + 1
-            p
-        }
-        .None => {
-            tok.pos = n
-            n
-        }
+    let end_pos = start
+    while end_pos < n && tok.input.byte(end_pos) != '>' {
+        end_pos += 1
     }
+    tok.pos = if end_pos < n { end_pos + 1 } else { n }
     let data = if end_pos > start {
         let bv: view str = tok.input[start..end_pos]
         replace_nul_with_fffd(bv.to_owned())
@@ -898,11 +963,18 @@ priv fn Tokenizer.next_token(mut tok: Tokenizer, in_foreign: bool) -> Token {
                 }
 
                 let start = i
-                while tok.pos < n && tok.input.byte(tok.pos) != '<' {
+                let has_amp = false
+                while tok.pos < n {
+                    let b = tok.input.byte(tok.pos)
+                    if b == '<' { break }
+                    if b == '&' { has_amp = true }
                     tok.pos += 1
                 }
-                let rv: view str = tok.input[start..tok.pos]
-                return .Chars(decode_entities(rv.to_owned()))
+                if !has_amp {
+                    let rv: view str = tok.input[start..tok.pos]
+                    return .Chars(rv.to_owned())
+                }
+                return .Chars(decode_entities_slice(tok.input, start, tok.pos))
             }
         }
     }
@@ -987,8 +1059,10 @@ priv struct Parser {
 }
 
 priv fn Parser.new(input: str, is_fragment: bool) -> Parser {
-    let arena = Arena.new()
-    let open_stack: Vec<StackEntry> = []
+    let est_nodes = std.num.min(input.len() / 24 + 16, 65536)
+    let arena = Arena.with_capacity(est_nodes)
+    let open_stack: Vec<StackEntry> = Vec.with_capacity(32)
+    let afe: Vec<AfeEntry> = Vec.with_capacity(16)
     let mode = Mode.Initial
     if is_fragment {
         open_stack.push(StackEntry { id: ROOT_NODE, ns: .Html })
@@ -998,6 +1072,7 @@ priv fn Parser.new(input: str, is_fragment: bool) -> Parser {
         arena: move arena,
         tok: Tokenizer.new(input),
         open_stack: move open_stack,
+        afe: move afe,
         mode,
         is_fragment,
         pending_table_chars: std.bytes.Bytes.new(),
@@ -1024,7 +1099,10 @@ priv fn Parser.entry_tag(p: Parser, entry: StackEntry) -> Option<str> {
 
 priv fn Parser.is_html_tag(p: Parser, entry: StackEntry, wanted: str) -> bool {
     if entry.ns != .Html { return false }
-    p.arena.tag_of(entry.id) == .Some(wanted.clone())
+    match p.arena.nodes[entry.id.index()].kind {
+        .Element(el) => el.tag == wanted
+        _ => false
+    }
 }
 
 priv fn Parser.current_is_html(p: Parser, wanted: str) -> bool {
@@ -1179,47 +1257,56 @@ priv fn Parser.pop_template_and_finalize(mut p: Parser) {
 }
 
 priv fn Parser.is_special(p: Parser, entry: StackEntry) -> bool {
-    let .Some(tag) = p.arena.tag_of(entry.id) else { return false }
-    match entry.ns {
-        .Html => is_html_special_tag(tag)
-        .MathMl => tag == "mi" || tag == "mo" || tag == "mn" || tag == "ms"
-            || tag == "mtext" || tag == "annotation-xml"
-        .Svg => is_svg_html_integration_tag(tag)
+    match p.arena.nodes[entry.id.index()].kind {
+        .Element(el) => match entry.ns {
+            .Html => is_html_special_tag(el.tag)
+            .MathMl => el.tag == "mi" || el.tag == "mo" || el.tag == "mn" || el.tag == "ms"
+                || el.tag == "mtext" || el.tag == "annotation-xml"
+            .Svg => is_svg_html_integration_tag(el.tag)
+        }
+        _ => false
     }
 }
 
 priv fn Parser.is_mathml_text_integration_point(p: Parser, entry: StackEntry) -> bool {
     if entry.ns != .MathMl { return false }
-    let .Some(tag) = p.arena.tag_of(entry.id) else { return false }
-    tag == "mi" || tag == "mo" || tag == "mn" || tag == "ms" || tag == "mtext"
+    match p.arena.nodes[entry.id.index()].kind {
+        .Element(el) => el.tag == "mi" || el.tag == "mo" || el.tag == "mn"
+            || el.tag == "ms" || el.tag == "mtext"
+        _ => false
+    }
 }
 
 priv fn Parser.is_html_integration_point(p: Parser, entry: StackEntry) -> bool {
-    let .Some(tag) = p.arena.tag_of(entry.id) else { return false }
-    match entry.ns {
-        .Svg => is_svg_html_integration_tag(tag)
-        .MathMl => {
-            if tag != "annotation-xml" { return false }
-            if p.arena.get_element_attr(entry.id, "encoding") is .Some(enc) {
-                eq_ignore_ascii_case(enc, "text/html")
-                    || eq_ignore_ascii_case(enc, "application/xhtml+xml")
-            } else {
-                false
+    match p.arena.nodes[entry.id.index()].kind {
+        .Element(el) => match entry.ns {
+            .Svg => is_svg_html_integration_tag(el.tag)
+            .MathMl => {
+                if el.tag != "annotation-xml" { return false }
+                if el.attr("encoding") is .Some(enc) {
+                    eq_ignore_ascii_case(enc, "text/html")
+                        || eq_ignore_ascii_case(enc, "application/xhtml+xml")
+                } else {
+                    false
+                }
             }
+            .Html => false
         }
-        .Html => false
+        _ => false
     }
 }
 
 priv fn Parser.is_default_scope_boundary(p: Parser, entry: StackEntry) -> bool {
-    let .Some(tag) = p.arena.tag_of(entry.id) else { return true }
-    match entry.ns {
-        .Html => tag == "applet" || tag == "caption" || tag == "html" || tag == "table"
-            || tag == "td" || tag == "th" || tag == "marquee" || tag == "object"
-            || tag == "template"
-        .MathMl => tag == "mi" || tag == "mo" || tag == "mn" || tag == "ms"
-            || tag == "mtext" || tag == "annotation-xml"
-        .Svg => is_svg_html_integration_tag(tag)
+    match p.arena.nodes[entry.id.index()].kind {
+        .Element(el) => match entry.ns {
+            .Html => el.tag == "applet" || el.tag == "caption" || el.tag == "html"
+                || el.tag == "table" || el.tag == "td" || el.tag == "th"
+                || el.tag == "marquee" || el.tag == "object" || el.tag == "template"
+            .MathMl => el.tag == "mi" || el.tag == "mo" || el.tag == "mn" || el.tag == "ms"
+                || el.tag == "mtext" || el.tag == "annotation-xml"
+            .Svg => is_svg_html_integration_tag(el.tag)
+        }
+        _ => true
     }
 }
 
@@ -1240,8 +1327,8 @@ priv fn Parser.has_heading_in_scope(p: Parser) -> bool {
         k -= 1
         let e = p.open_stack[k]
         if e.ns == .Html {
-            if p.arena.tag_of(e.id) is .Some(t) {
-                if is_heading_tag(t) { return true }
+            if p.arena.nodes[e.id.index()].kind is .Element(el) {
+                if is_heading_tag(el.tag) { return true }
             }
         }
         if p.is_default_scope_boundary(e) { return false }
@@ -1373,22 +1460,38 @@ priv fn insert_text_at(mut arena: Arena, loc: InsertLocation, text: str) {
         .Append(parent) => {
             if arena.nodes[parent.index()].last_child is .Some(last) {
                 let idx = last.index()
-                if arena.nodes[idx].kind is .Text(existing) {
-                    let combined = "${existing}${text}"
-                    arena.nodes[idx].kind = .Text(move combined)
-                    return
+                if arena.nodes[idx].kind is .Text(_) {
+                    let prev = std.mem.replace(mut arena.nodes[idx].kind, .Document)
+                    match move prev {
+                        .Text(existing) => {
+                            existing.push(text)
+                            arena.nodes[idx].kind = .Text(move existing)
+                            return
+                        }
+                        other => {
+                            arena.nodes[idx].kind = move other
+                        }
+                    }
                 }
             }
             let tid = arena.alloc(.Text(text.clone()))
             arena.append_child(parent, tid)
         }
         .Before { parent, ref_child } => {
-            if arena.nodes[ref_child.index()].prev_sibling is .Some(prev) {
-                let idx = prev.index()
-                if arena.nodes[idx].kind is .Text(existing) {
-                    let combined = "${existing}${text}"
-                    arena.nodes[idx].kind = .Text(move combined)
-                    return
+            if arena.nodes[ref_child.index()].prev_sibling is .Some(prev_sib) {
+                let idx = prev_sib.index()
+                if arena.nodes[idx].kind is .Text(_) {
+                    let prev = std.mem.replace(mut arena.nodes[idx].kind, .Document)
+                    match move prev {
+                        .Text(existing) => {
+                            existing.push(text)
+                            arena.nodes[idx].kind = .Text(move existing)
+                            return
+                        }
+                        other => {
+                            arena.nodes[idx].kind = move other
+                        }
+                    }
                 }
             }
             let tid = arena.alloc(.Text(text.clone()))
@@ -1542,8 +1645,11 @@ priv fn Parser.generate_implied_end_tags(mut p: Parser, except_tag: str) {
     while p.open_stack.len() > p.min_stack_len() {
         let top = p.open_stack[p.open_stack.len() - 1]
         if top.ns != .Html { break }
-        let .Some(t) = p.arena.tag_of(top.id) else { break }
-        if is_implied_end_tag(t) && t != except_tag {
+        let should_pop = match p.arena.nodes[top.id.index()].kind {
+            .Element(el) => is_implied_end_tag(el.tag) && el.tag != except_tag
+            _ => false
+        }
+        if should_pop {
             p.pop_open()
         } else {
             break
@@ -1751,8 +1857,10 @@ priv fn Parser.find_last_afe_after_marker(p: Parser, tag: str) -> Option<u64> {
         match p.afe[k] {
             .Marker => return .None
             .Element(id) => {
-                if p.arena.tag_of(id) == .Some(tag.clone()) {
-                    return .Some(k)
+                if p.arena.nodes[id.index()].kind is .Element(el) {
+                    if el.tag == tag {
+                        return .Some(k)
+                    }
                 }
             }
         }
@@ -2872,12 +2980,21 @@ priv fn Parser.process_in_template(mut p: Parser, tok: Token) -> bool {
 priv fn Parser.process_in_body(mut p: Parser, tok: Token) -> bool {
     match tok {
         .Chars(s) => {
-            let clean = strip_nuls(s)
-            if clean.is_empty() { return false }
-            p.reconstruct_afe()
-            p.insert_text(clean)
-            if !is_all_html_ws(clean) {
-                p.frameset_ok = false
+            if has_nul_byte(s) {
+                let clean = strip_nuls(s)
+                if clean.is_empty() { return false }
+                p.reconstruct_afe()
+                p.insert_text(clean)
+                if !is_all_html_ws(clean) {
+                    p.frameset_ok = false
+                }
+            } else {
+                if s.is_empty() { return false }
+                p.reconstruct_afe()
+                p.insert_text(s)
+                if !is_all_html_ws(s) {
+                    p.frameset_ok = false
+                }
             }
             false
         }
@@ -3308,8 +3425,8 @@ priv fn Parser.dispatch_single(mut p: Parser, tok: Token) {
     }
 }
 
-priv fn Parser.dispatch_chars(mut p: Parser, raw: str) {
-    let text = raw.clone()
+priv fn Parser.dispatch_chars(mut p: Parser, move raw: str) {
+    let text = move raw
     if p.skip_next_lf {
         p.skip_next_lf = false
         if !text.is_empty() && text.byte(0) == '\n' {
@@ -3319,11 +3436,23 @@ priv fn Parser.dispatch_chars(mut p: Parser, raw: str) {
     }
     if text.is_empty() { return }
 
+    // Fast path: modes that treat whitespace and non-whitespace identically
+    // can ingest the whole text run in one shot without per-word splitting.
+    if p.mode is .InBody | .Text | .InSelect | .InSelectInTable | .InTableText {
+        p.dispatch_single(.Chars(move text))
+        return
+    }
+
     // Split into pure ASCII-whitespace vs non-whitespace runs so insertion modes
     // that distinguish whitespace (InHead, AfterHead, Initial, etc.) match per-char spec.
     let n = text.len()
     let i: u64 = 0
     while i < n {
+        if p.mode is .InBody | .Text | .InSelect | .InSelectInTable | .InTableText {
+            let rest_v: view str = text[i..n]
+            p.dispatch_single(.Chars(rest_v.to_owned()))
+            return
+        }
         let start = i
         let want_ws = is_html_ws_byte(text.byte(i))
         while i < n && is_html_ws_byte(text.byte(i)) == want_ws {
@@ -3338,8 +3467,8 @@ priv fn Parser.run(mut p: Parser) {
     while true {
         let foreign = p.in_foreign_for_tokenizer()
         let tok = p.tok.next_token(foreign)
-        match tok {
-            .Chars(s) => p.dispatch_chars(s)
+        match move tok {
+            .Chars(s) => p.dispatch_chars(move s)
             .Eof => {
                 p.skip_next_lf = false
                 p.dispatch_single(.Eof)
@@ -3349,9 +3478,9 @@ priv fn Parser.run(mut p: Parser) {
                 }
                 break
             }
-            _ => {
+            other => {
                 p.skip_next_lf = false
-                p.dispatch_single(tok)
+                p.dispatch_single(other)
             }
         }
     }
@@ -3417,10 +3546,10 @@ priv fn push_utf8_codepoint(mut out: std.bytes.Bytes, cp: u32) {
     }
 }
 
-priv fn parse_hex_codepoint(s: str) -> Option<u32> {
-    if s.is_empty() { return .None }
+priv fn parse_hex_codepoint_slice(s: str, start: u64, end: u64) -> Option<u32> {
+    if start >= end { return .None }
     let acc: u32 = 0
-    for i in 0..s.len() {
+    for i in start..end {
         let b = s.byte(i)
         let d: u32 = if b >= '0' && b <= '9' {
             (b - '0').to_u32()
@@ -3438,10 +3567,10 @@ priv fn parse_hex_codepoint(s: str) -> Option<u32> {
     .Some(acc)
 }
 
-priv fn parse_dec_codepoint(s: str) -> Option<u32> {
-    if s.is_empty() { return .None }
+priv fn parse_dec_codepoint_slice(s: str, start: u64, end: u64) -> Option<u32> {
+    if start >= end { return .None }
     let acc: u32 = 0
-    for i in 0..s.len() {
+    for i in start..end {
         let b = s.byte(i)
         if b < '0' || b > '9' { return .None }
         let d: u32 = (b - '0').to_u32()
@@ -3571,40 +3700,37 @@ priv fn named_entity_codepoint(entity: str) -> Option<u32> {
     }
 }
 
-priv fn decode_entity_into(entity: str, mut out: std.bytes.Bytes) -> bool {
-    if entity.starts_with("#x") || entity.starts_with("#X") {
-        let hv: view str = entity[2..]
-        if parse_hex_codepoint(hv.to_owned()) is .Some(cp) {
+priv fn decode_entity_slice_into(input: str, start: u64, end: u64, mut out: std.bytes.Bytes) -> bool {
+    if start >= end { return false }
+    if input.byte(start) == '#' {
+        if start + 1 < end && (input.byte(start + 1) == 'x' || input.byte(start + 1) == 'X') {
+            if parse_hex_codepoint_slice(input, start + 2, end) is .Some(cp) {
+                push_utf8_codepoint(mut out, cp)
+                return true
+            }
+            return false
+        }
+        if parse_dec_codepoint_slice(input, start + 1, end) is .Some(cp) {
             push_utf8_codepoint(mut out, cp)
             return true
         }
         return false
     }
-    if entity.starts_with("#") {
-        let dv: view str = entity[1..]
-        if parse_dec_codepoint(dv.to_owned()) is .Some(cp) {
-            push_utf8_codepoint(mut out, cp)
-            return true
-        }
-        return false
-    }
-    if named_entity_codepoint(entity) is .Some(cp) {
+    let ev: view str = input[start..end]
+    if named_entity_codepoint(ev.to_owned()) is .Some(cp) {
         push_utf8_codepoint(mut out, cp)
         return true
     }
     false
 }
 
-/// Decode common named and numeric HTML character references.
-pub fn decode_entities(input: str) -> str {
-    if !input.contains("&") { return input.clone() }
-    let out = std.bytes.Bytes.with_capacity(input.len())
-    let n = input.len()
-    let i: u64 = 0
-    while i < n {
+priv fn decode_entities_slice(input: str, start: u64, end: u64) -> str {
+    let out = std.bytes.Bytes.with_capacity(end - start)
+    let i = start
+    while i < end {
         if input.byte(i) == '&' {
             let semi: Option<u64> = .None
-            let limit = std.num.min(n, i + 32)
+            let limit = std.num.min(end, i + 32)
             for j in (i + 1)..limit {
                 let b = input.byte(j)
                 if b == ';' {
@@ -3616,15 +3742,28 @@ pub fn decode_entities(input: str) -> str {
                 }
             }
             if semi is .Some(s_idx) {
-                let ev: view str = input[(i + 1)..s_idx]
-                if decode_entity_into(ev.to_owned(), mut out) {
+                if decode_entity_slice_into(input, i + 1, s_idx, mut out) {
                     i = s_idx + 1
                     continue
                 }
             }
+            out.push_byte('&')
+            i += 1
+        } else {
+            let run_start = i
+            i += 1
+            while i < end && input.byte(i) != '&' {
+                i += 1
+            }
+            let rv: view str = input[run_start..i]
+            out.push_str(rv.to_owned())
         }
-        out.push_byte(input.byte(i))
-        i += 1
     }
-    out.to_str() ?? input.clone()
+    out.to_str() ?? ""
+}
+
+/// Decode common named and numeric HTML character references.
+pub fn decode_entities(input: str) -> str {
+    if !input.contains("&") { return input.clone() }
+    decode_entities_slice(input, 0, input.len())
 }

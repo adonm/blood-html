@@ -2222,3 +2222,92 @@ test "verify visible_text and tags invariants across malformed and arbitrary inp
         true
     }
 }
+
+priv fn push_h5_indent(mut out: std.bytes.Bytes, depth: u64) {
+    out.push_str("| ")
+    for _ in 0..depth {
+        out.push_str("  ")
+    }
+}
+
+priv fn dump_h5_node(dom: Arena, id: NodeId, depth: u64, mut out: std.bytes.Bytes) {
+    let node = dom.nodes[id.index()]
+    if node.is_doctype {
+        push_h5_indent(mut out, depth)
+        let dname = dom.doctype_name_of(id) ?? ""
+        if !node.doctype_public_id.is_empty() || !node.doctype_system_id.is_empty() {
+            out.push_str("<!DOCTYPE ${dname} \"${node.doctype_public_id}\" \"${node.doctype_system_id}\">\n")
+        } else if !dname.is_empty() {
+            out.push_str("<!DOCTYPE ${dname}>\n")
+        } else {
+            out.push_str("<!DOCTYPE >\n")
+        }
+        return
+    }
+    match node.kind {
+        .Document => {
+            let cur = node.first_child
+            while cur is .Some(cid) {
+                dump_h5_node(dom, cid, depth, mut out)
+                cur = dom.nodes[cid.index()].next_sibling
+            }
+        }
+        .Comment(c) => {
+            push_h5_indent(mut out, depth)
+            out.push_str("<!-- ${c} -->\n")
+        }
+        .Text(t) => {
+            push_h5_indent(mut out, depth)
+            out.push_str("\"${t}\"\n")
+        }
+        .Element(el) => {
+            push_h5_indent(mut out, depth)
+            let ns = el.effective_namespace_uri()
+            if ns == SVG_NS {
+                out.push_str("<svg ${el.tag}>\n")
+            } else if ns == MATHML_NS {
+                out.push_str("<math ${el.tag}>\n")
+            } else {
+                out.push_str("<${el.tag}>\n")
+            }
+            let cur = node.first_child
+            while cur is .Some(cid) {
+                dump_h5_node(dom, cid, depth + 1, mut out)
+                cur = dom.nodes[cid.index()].next_sibling
+            }
+        }
+    }
+}
+
+priv fn to_h5_tree(src: str) -> str {
+    let dom = parse_html(src)
+    let out = std.bytes.Bytes.new()
+    dump_h5_node(dom, ROOT_NODE, 0, mut out)
+    out.to_str() ?? ""
+}
+
+test "matches html5lib tests1.dat bogus end tags, processing instructions, rawtext EOF, and frameset modes" {
+    // 6 bogus end tag / processing instruction / markup declaration EOF cases
+    assert to_h5_tree("</")
+        == "| <html>\n|   <head>\n|   <body>\n|     \"</\"\n"
+    assert to_h5_tree("</#")
+        == "| <!-- # -->\n| <html>\n|   <head>\n|   <body>\n"
+    assert to_h5_tree("<?")
+        == "| <!-- ? -->\n| <html>\n|   <head>\n|   <body>\n"
+    assert to_h5_tree("<?#")
+        == "| <!-- ?# -->\n| <html>\n|   <head>\n|   <body>\n"
+    assert to_h5_tree("<!")
+        == "| <!--  -->\n| <html>\n|   <head>\n|   <body>\n"
+    assert to_h5_tree("<!#")
+        == "| <!-- # -->\n| <html>\n|   <head>\n|   <body>\n"
+
+    // Unclosed RAWTEXT at EOF unwinds Text -> InHead -> AfterHead -> implicit <body>
+    assert to_h5_tree("<!DOCTYPE html><style> EOF")
+        == "| <!DOCTYPE html>\n| <html>\n|   <head>\n|     <style>\n|       \" EOF\"\n|   <body>\n"
+
+    // <frameset> insertion mode cases (nested framesets, frames, noframes, and unclosed frameset)
+    assert to_h5_tree("<frameset><frame><frameset><frame></frameset><noframes></noframes></frameset>")
+        == "| <html>\n|   <head>\n|   <frameset>\n|     <frame>\n|     <frameset>\n|       <frame>\n|     <noframes>\n"
+    assert to_h5_tree("<frameset>")
+        == "| <html>\n|   <head>\n|   <frameset>\n"
+}
