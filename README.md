@@ -5,19 +5,20 @@ Pure-[Blood](https://github.com/anomalyco/blood) (`caps: []`, `deps: []`, zero `
 ## Features
 
 - **Zero runtime dependencies & zero capabilities** — `deps: []`, `caps: []`, zero `unsafe`, no C/C++ dependencies.
-- **WHATWG HTML5 Tokenizer & Tree Builder** — full insertion mode state machine (initial, head, body, frameset, table, select, template, foreign content, plaintext), RCDATA/RAWTEXT/script escaped & double-escaped states, implicit tag closing, foster parenting, and named/numeric HTML character reference decoding (`decode_entities`).
-- **html5lib Tree-Construction Conformance** — passes **148 / 148 (100%)** across `tests1.dat` (112/112, including bogus comments, processing instructions, unclosed RAWTEXT/RCDATA EOF, and `<frameset>` insertion modes), `adoption01.dat` (17/17, 8-iteration Adoption Agency Algorithm + Noah's Ark formatting cap), and `tables01.dat` (19/19, implicit `<tbody>`/`<tr>`/`<colgroup>`, `<col>` attributes, foster parenting, and SVG HTML integration points).
-- **Foreign SVG & MathML Namespaces** — tracks `HTML_NS`, `SVG_NS`, and `MATHML_NS`, adjusts SVG camelCase tag names (`foreignObject`, `linearGradient`, `clipPath`, `feGaussianBlur`, `textPath`, etc.) and SVG/MathML attribute names (`viewBox`, `preserveAspectRatio`, `definitionURL`, etc.), and handles HTML/MathML integration points and foreign breakout tags.
+- **WHATWG HTML5 Tokenizer & Tree Builder** — full insertion mode state machine (initial, head, head-noscript, body, frameset, table, select, template, foreign content, plaintext), RCDATA/RAWTEXT/script escaped & double-escaped states, DOCTYPE quirks mode, implicit tag closing, foster parenting, relaxed `<select>` + `<selectedcontent>`, context-aware fragment parsing (`parse_html_fragment_with_context`), scripting-disabled mode (`parse_html_with_scripting`), and the complete 2,231-entry WHATWG named/numeric HTML character reference decoder (`decode_entities`, including legacy semicolon-less entities, attribute-context boundary rules, and Windows-1252 `0x80–0x9F` overrides).
+- **100% Official `html5lib-tests` Tree-Construction Conformance** — passes **1,792 / 1,792 (100.0%)** across all **57 / 57** official `html5lib-tests/tree-construction/*.dat` files (**1,600 / 1,600** full document tests including scripting-on and scripting-off modes, **192 / 192** context-aware fragment tests, and **148 / 148** on `tests1.dat` + `adoption01.dat` + `tables01.dat`).
+- **High Throughput** — parses realistic HTML5 documents at **~125 MB/s** in release builds using zero-allocation O(1) fast-path + first-byte-indexed binary-search entity lookup.
+- **Foreign SVG & MathML Namespaces** — tracks `HTML_NS`, `SVG_NS`, and `MATHML_NS`, plus foreign attribute namespaces (`XLINK_NS`, `XML_NS`, `XMLNS_NS`), adjusts all 37 SVG camelCase tag names and 58 SVG/MathML attribute names (`viewBox`, `preserveAspectRatio`, `kernelMatrix`, `definitionURL`, etc.), and handles HTML/MathML integration points and foreign breakout tags.
 - **`<template>` & Declarative Shadow DOM** — parses inert `<template>` trees into `template_content` `DocumentFragment`s, supports `Arena.attach_shadow`, and attaches open/closed Declarative Shadow DOM roots via `<template shadowrootmode="open"|"closed">`.
 - **Flat Value-Type DOM Arena** — compact 32-bit `NodeId` handles with zero pointer cycles, DOM Level 4 tree mutation (`append_child`, `insert_before`, `replace_child`, `remove_child`, `clone_node`, `normalize`, hierarchy cycle guards), selectors & queries (`get_element_by_id`, `get_elements_by_tag_name`, `get_elements_by_class_name`, `query_selector`, `query_selector_all`), jsoup-style reader-visible text & tag extraction (`html.text`, `Arena.visible_text`, `html.tags`, `Arena.tags`), metadata helpers (`title`, `base_href`, `inline_stylesheets`, `stylesheet_links`, `image_srcs`, `inline_scripts`), and HTML serialization (`serialize_html`, `to_html`).
 - **Property-Based Fuzz Verified** — backed by `verify` property suites checking DOM arena structural invariants across malformed HTML, deeply nested tables/formatting, and arbitrary byte/UTF-8 inputs.
 
 ## Installation
 
-Add `html` to your Blood package (targets Blood `v0.0.19`):
+Add `html` to your Blood package (targets Blood `v0.0.21`):
 
 ```sh
-blood pkg add --name html github:adonm/blood-html@v0.3.0
+blood pkg add --name html github:adonm/blood-html@v0.4.0
 ```
 
 Or add the dependency directly in `package.blood` and run `blood pkg lock`:
@@ -30,7 +31,7 @@ Package {
             name: "html"
             source: .Git {
                 url: "https://github.com/adonm/blood-html.git"
-                tag: "v0.3.0"
+                tag: "v0.4.0"
             }
         }
     ]
@@ -113,8 +114,8 @@ if dom.get_element_by_id("host") is .Some(host) {
 
 | Category | Symbols |
 |---|---|
-| **Parsing & Text** | `parse_html`, `parse_html_fragment`, `parse_fragment`, `text`, `tags`, `decode_entities`, `collapse_ws`, `ascii_lower`, `eq_ignore_ascii_case` |
-| **Core Types & Constants** | `Arena`, `Node`, `NodeKind`, `NodeId`, `ElementData`, `Attr`, `TagInfo`, `ROOT_NODE`, `HTML_NS`, `SVG_NS`, `MATHML_NS` |
+| **Parsing & Text** | `parse_html`, `parse_html_with_scripting`, `parse_html_fragment`, `parse_html_fragment_with_context`, `parse_fragment`, `text`, `tags`, `decode_entities`, `collapse_ws`, `ascii_lower`, `eq_ignore_ascii_case` |
+| **Core Types & Constants** | `Arena`, `Node`, `NodeKind`, `NodeId`, `ElementData`, `Attr`, `Attr.local_name`, `TagInfo`, `ROOT_NODE`, `HTML_NS`, `SVG_NS`, `MATHML_NS`, `XLINK_NS`, `XML_NS`, `XMLNS_NS` |
 | **Node Creation** | `Arena.new`, `Arena.with_capacity`, `Arena.alloc`, `Arena.create_element`, `Arena.create_element_ns`, `Arena.create_text`, `Arena.create_comment`, `Arena.create_doctype`, `Arena.create_document_fragment` |
 | **Tree Mutation & Guards** | `Arena.append_child`, `Arena.insert_before`, `Arena.replace_child`, `Arena.remove_child`, `Arena.clone_node`, `Arena.normalize`, `Arena.contains`, `Arena.is_connected`, `Arena.is_valid_hierarchy_insert`, `Arena.set_text_content`, `Arena.set_element_attr` |
 | **Shadow DOM & Templates** | `Arena.attach_shadow`, `Arena.shadow_root`, `Arena.shadow_host`, `Arena.is_shadow_root`, `Arena.template_content_id`, `Arena.is_document_fragment` |

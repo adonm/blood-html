@@ -250,8 +250,10 @@ test "decodes expanded named entities and numeric U+FFFD edge cases" {
     assert decode_entities("&#1114112;") == "\u{FFFD}"
     assert decode_entities("&#99999999999999999;") == "\u{FFFD}"
 
-    // Unknown or malformed stay literal
-    assert decode_entities("&notanentity; & &#; &#x; a & b &amp; c") == "&notanentity; & &#; &#x; a & b & c"
+    // Unknown or malformed stay literal; legacy `&not` matches maximal-munch prefix
+    assert decode_entities("&unknownentity; & &#; &#x; a & b &amp; c")
+        == "&unknownentity; & &#; &#x; a & b & c"
+    assert decode_entities("I'm &notit; vs &notin;") == "I'm ¬it; vs ∉"
 }
 
 test "extracts stylesheet_links and image_srcs in document order" {
@@ -2310,4 +2312,192 @@ test "matches html5lib tests1.dat bogus end tags, processing instructions, rawte
         == "| <html>\n|   <head>\n|   <frameset>\n|     <frame>\n|     <frameset>\n|       <frame>\n|     <noframes>\n"
     assert to_h5_tree("<frameset>")
         == "| <html>\n|   <head>\n|   <frameset>\n"
+}
+
+test "decodes full WHATWG named, legacy, attribute-context, and Windows-1252 numeric character references" {
+    // Multi-codepoint and non-BMP named entities
+    assert decode_entities("&NotEqualTilde;&ThickSpace;&NotSubset;") == "\u{2242}\u{338}\u{205F}\u{200A}\u{2282}\u{20D2}"
+    assert decode_entities("&ImaginaryI;&Kopf;&Gopf;&lang;&rang;&notinva;") == "ⅈ𝕂𝔾⟨⟩∉"
+
+    // Legacy semicolon-less entities and numeric refs without semicolons
+    assert decode_entities("FOO&gtBAR &AMP &#41BAR &#xBAR &#x41ZOO") == "FOO>BAR & )BAR ºR AZOO"
+
+    // Windows-1252 C1 control overrides (0x80..0x9F)
+    assert decode_entities("&#x80;&#x82;&#x83;&#x84;&#x99;&#x9F;") == "€‚ƒ„™Ÿ"
+
+    // Attribute vs data state legacy entity boundary rule (`=` or ASCII alnum blocks expansion in attrs)
+    let dom = parse_html("<a href=\"?a=1&not=2&copy=3&notit=4&copy;5&not;6\">I'm &notit; &notin;</a>")
+    let .Some(a_id) = dom.find_first_tag("a") else {
+        assert false
+        return
+    }
+    assert dom.get_element_attr(a_id, "href") == .Some("?a=1&not=2&copy=3&notit=4©5¬6")
+    assert dom.text_content(a_id) == "I'm ¬it; ∉"
+}
+
+test "parses context-aware HTML, SVG, MathML, table, and RAWTEXT/RCDATA fragments" {
+    // Foreign SVG & MathML contexts
+    let svg_frag = parse_html_fragment_with_context("<font></font>X<nobr>Y", "path", SVG_NS)
+    let kids = svg_frag.children_ids(ROOT_NODE)
+    assert kids.len() == 3
+    assert svg_frag.namespace_uri_of(kids[0]) == .Some(SVG_NS)
+    assert svg_frag.tag_of(kids[0]) == .Some("font")
+    assert svg_frag.namespace_uri_of(kids[2]) == .Some(HTML_NS)
+    assert svg_frag.tag_of(kids[2]) == .Some("nobr")
+
+    let math_frag = parse_html_fragment_with_context("<mglyph/><b>ok</b>", "mi", MATHML_NS)
+    let mkids = math_frag.children_ids(ROOT_NODE)
+    assert mkids.len() == 2
+    assert math_frag.namespace_uri_of(mkids[0]) == .Some(MATHML_NS)
+    assert math_frag.tag_of(mkids[0]) == .Some("mglyph")
+    assert math_frag.namespace_uri_of(mkids[1]) == .Some(HTML_NS)
+
+    // Table, colgroup, and html contexts
+    let tbl_frag = parse_html_fragment_with_context("<table><tr><td>A</td></tr>", "table", HTML_NS)
+    assert tbl_frag.to_html() == "<tbody><tr><td>A</td></tr></tbody>"
+
+    let cg_frag = parse_html_fragment_with_context("foo</colgroup><col>", "colgroup", HTML_NS)
+    assert cg_frag.to_html() == "<col>"
+
+    let html_frag = parse_html_fragment_with_context("hello", "html", HTML_NS)
+    assert html_frag.to_html() == "<head></head><body>hello</body>"
+
+    // RCDATA/RAWTEXT/SCRIPT/PLAINTEXT fragment contexts do not close on matching end tags
+    let style_frag = parse_html_fragment_with_context("&#x43;DATA</style>", "style", HTML_NS)
+    assert style_frag.text_content(ROOT_NODE) == "&#x43;DATA</style>"
+
+    let ta_frag = parse_html_fragment_with_context("<em>&amp;</em></textarea>", "textarea", HTML_NS)
+    assert ta_frag.text_content(ROOT_NODE) == "<em>&</em></textarea>"
+
+    let script_frag = parse_html_fragment_with_context("<!-- </script> -->", "script", HTML_NS)
+    assert script_frag.text_content(ROOT_NODE) == "<!-- </script> -->"
+}
+
+test "supports scripting-disabled mode (InHeadNoscript and InBody noscript)" {
+    let head_off = parse_html_with_scripting(
+        "<head><noscript><!--c--><link rel=\"stylesheet\"><style>a{}</style></noscript></head>",
+        false,
+    )
+    let .Some(ns_id) = head_off.find_first_tag("noscript") else {
+        assert false
+        return
+    }
+    let ns_kids = head_off.children_ids(ns_id)
+    assert ns_kids.len() == 3
+    assert head_off.is_comment(ns_kids[0])
+    assert head_off.tag_of(ns_kids[1]) == .Some("link")
+    assert head_off.tag_of(ns_kids[2]) == .Some("style")
+
+    let body_off = parse_html_with_scripting("<p><noscript><strong>A</strong></noscript></p>", false)
+    assert body_off.find_first_tag("strong").is_some()
+
+    let body_on = parse_html_with_scripting("<p><noscript><strong>A</strong></noscript></p>", true)
+    assert body_on.find_first_tag("strong").is_none()
+}
+
+test "adjusts full SVG tag/attribute case tables and foreign attribute namespaces" {
+    let dom = parse_html(
+        "<!DOCTYPE html><body xlink:href=\"h\"><svg viewbox=\"0 0 1 1\" kernelmatrix=\"1\" xlink:href=\"#a\" xml:lang=\"en\" xml:base=\"/x\"><fecomponenttransfer><fefunca/></fecomponenttransfer><altglyph/></svg><math definitionurl=\"u\" xlink:title=\"t\"></math></body>",
+    )
+    let .Some(body_id) = dom.find_first_tag("body") else {
+        assert false
+        return
+    }
+    let .Some(svg_id) = dom.find_first_tag("svg") else {
+        assert false
+        return
+    }
+    let .Some(math_id) = dom.find_first_tag("math") else {
+        assert false
+        return
+    }
+
+    // HTML element keeps xlink:href in empty attribute namespace
+    if dom.nodes[body_id.index()].kind is .Element(bel) {
+        assert bel.attrs.len() == 1
+        assert bel.attrs[0].name == "xlink:href"
+        assert bel.attrs[0].r#namespace == ""
+    }
+
+    // SVG element adjusts camelCase attrs and foreign namespaces (leaving xml:base un-namespaced)
+    if dom.nodes[svg_id.index()].kind is .Element(sel) {
+        let saw_vb = false
+        let saw_km = false
+        let saw_xlink = false
+        let saw_xmllang = false
+        let saw_xmlbase_plain = false
+        for a in sel.attrs {
+            if a.name == "viewBox" { saw_vb = true }
+            if a.name == "kernelMatrix" { saw_km = true }
+            if a.name == "xlink:href" && a.r#namespace == XLINK_NS && a.local_name() == "href" {
+                saw_xlink = true
+            }
+            if a.name == "xml:lang" && a.r#namespace == XML_NS && a.local_name() == "lang" {
+                saw_xmllang = true
+            }
+            if a.name == "xml:base" && a.r#namespace == "" { saw_xmlbase_plain = true }
+        }
+        assert saw_vb && saw_km && saw_xlink && saw_xmllang && saw_xmlbase_plain
+    }
+
+    assert dom.find_first_tag("feComponentTransfer").is_some()
+    assert dom.find_first_tag("feFuncA").is_some()
+    assert dom.find_first_tag("altGlyph").is_some()
+
+    if dom.nodes[math_id.index()].kind is .Element(mel) {
+        let saw_def = false
+        let saw_title = false
+        for a in mel.attrs {
+            if a.name == "definitionURL" { saw_def = true }
+            if a.name == "xlink:title" && a.r#namespace == XLINK_NS { saw_title = true }
+        }
+        assert saw_def && saw_title
+    }
+}
+
+test "enforces DOCTYPE quirks mode for <p><table>, template html/body guard, and foreign NUL frameset_ok" {
+    // Standards mode closes <p> on <table>
+    assert to_h5_tree("<!DOCTYPE html><p><table></table>")
+        == "| <!DOCTYPE html>\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|     <table>\n"
+
+    // Quirks mode (no DOCTYPE or quirky PUBLIC/SYSTEM ID) nests <table> inside <p>
+    assert to_h5_tree("<p><table></table>")
+        == "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       <table>\n"
+    assert to_h5_tree("<!DOCTYPE html PUBLIC \"html\"><p><table>")
+        == "| <!DOCTYPE html \"html\" \"\">\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       <table>\n"
+    assert to_h5_tree("<!DOCTYPE html SYSTEM \"http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd\"><p><table>")
+        == "| <!DOCTYPE html \"\" \"http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd\">\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       <table>\n"
+
+    // <html> and <body> start tags inside <template> must not merge attributes onto outer html/body
+    let tpl_dom = parse_html("<html a=\"1\"><body b=\"2\"><template><html c=\"3\"><body d=\"4\"><div>ok</div></template></body>")
+    let .Some(html_id) = tpl_dom.document_element() else {
+        assert false
+        return
+    }
+    let .Some(body_id) = tpl_dom.find_first_tag("body") else {
+        assert false
+        return
+    }
+    assert tpl_dom.get_element_attr(html_id, "a") == .Some("1")
+    assert tpl_dom.get_element_attr(html_id, "c").is_none()
+    assert tpl_dom.get_element_attr(body_id, "b") == .Some("2")
+    assert tpl_dom.get_element_attr(body_id, "d").is_none()
+
+    // NUL byte in foreign content does not clear frameset_ok
+    assert to_h5_tree("<svg>\u{0}</svg><frameset>")
+        == "| <html>\n|   <head>\n|   <frameset>\n"
+}
+
+test "supports relaxed <select> parsing, <select> scope boundary, and <selectedcontent> cloning" {
+    // <select> acts as a scope boundary preventing </font> from adopting <select>
+    assert to_h5_tree("<font><select><option>a</option></font></select>")
+        == "| <html>\n|   <head>\n|   <body>\n|     <font>\n|       <select>\n|         <option>\n|           \"a\"\n"
+
+    // Active formatting reconstruction inside <select>
+    assert to_h5_tree("<select><div><i></div><option>option")
+        == "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <div>\n|         <i>\n|       <i>\n|         <option>\n|           \"option\"\n"
+
+    // <selectedcontent> clones children of the selected (or first) <option>
+    assert to_h5_tree("<select><button><selectedcontent></button><option>X<option selected><b>Y</b>")
+        == "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <button>\n|         <selectedcontent>\n|           <b>\n|             \"Y\"\n|       <option>\n|         \"X\"\n|       <option>\n|         <b>\n|           \"Y\"\n"
 }

@@ -120,45 +120,118 @@ priv fn is_svg_html_integration_tag(tag: str) -> bool {
 
 priv fn adjust_svg_tag_name(tag: str) -> str {
     match tag {
-        "foreignobject" => "foreignObject"
-        "lineargradient" => "linearGradient"
-        "radialgradient" => "radialGradient"
+        "altglyph" => "altGlyph"
+        "altglyphdef" => "altGlyphDef"
+        "altglyphitem" => "altGlyphItem"
+        "animatecolor" => "animateColor"
+        "animatemotion" => "animateMotion"
+        "animatetransform" => "animateTransform"
         "clippath" => "clipPath"
-        "textpath" => "textPath"
-        "fegaussianblur" => "feGaussianBlur"
-        "fedropshadow" => "feDropShadow"
-        "fecolormatrix" => "feColorMatrix"
-        "fecomposite" => "feComposite"
         "feblend" => "feBlend"
+        "fecolormatrix" => "feColorMatrix"
+        "fecomponenttransfer" => "feComponentTransfer"
+        "fecomposite" => "feComposite"
+        "feconvolvematrix" => "feConvolveMatrix"
+        "fediffuselighting" => "feDiffuseLighting"
+        "fedisplacementmap" => "feDisplacementMap"
+        "fedistantlight" => "feDistantLight"
+        "fedropshadow" => "feDropShadow"
         "feflood" => "feFlood"
+        "fefunca" => "feFuncA"
+        "fefuncb" => "feFuncB"
+        "fefuncg" => "feFuncG"
+        "fefuncr" => "feFuncR"
+        "fegaussianblur" => "feGaussianBlur"
         "feimage" => "feImage"
         "femerge" => "feMerge"
         "femergenode" => "feMergeNode"
+        "femorphology" => "feMorphology"
         "feoffset" => "feOffset"
+        "fepointlight" => "fePointLight"
+        "fespecularlighting" => "feSpecularLighting"
+        "fespotlight" => "feSpotLight"
+        "fetile" => "feTile"
         "feturbulence" => "feTurbulence"
-        "animatemotion" => "animateMotion"
-        "animatetransform" => "animateTransform"
+        "foreignobject" => "foreignObject"
+        "glyphref" => "glyphRef"
+        "lineargradient" => "linearGradient"
+        "radialgradient" => "radialGradient"
+        "textpath" => "textPath"
         _ => tag.clone()
     }
 }
 
 priv fn adjust_svg_attr_name(name: str) -> str {
     match name {
-        "viewbox" => "viewBox"
-        "preserveaspectratio" => "preserveAspectRatio"
-        "gradientunits" => "gradientUnits"
-        "gradienttransform" => "gradientTransform"
+        "attributename" => "attributeName"
+        "attributetype" => "attributeType"
+        "basefrequency" => "baseFrequency"
+        "baseprofile" => "baseProfile"
+        "calcmode" => "calcMode"
         "clippathunits" => "clipPathUnits"
-        "patternunits" => "patternUnits"
-        "stddeviation" => "stdDeviation"
-        "markerwidth" => "markerWidth"
+        "diffuseconstant" => "diffuseConstant"
+        "edgemode" => "edgeMode"
+        "filterunits" => "filterUnits"
+        "glyphref" => "glyphRef"
+        "gradienttransform" => "gradientTransform"
+        "gradientunits" => "gradientUnits"
+        "kernelmatrix" => "kernelMatrix"
+        "kernelunitlength" => "kernelUnitLength"
+        "keypoints" => "keyPoints"
+        "keysplines" => "keySplines"
+        "keytimes" => "keyTimes"
+        "lengthadjust" => "lengthAdjust"
+        "limitingconeangle" => "limitingConeAngle"
         "markerheight" => "markerHeight"
+        "markerunits" => "markerUnits"
+        "markerwidth" => "markerWidth"
+        "maskcontentunits" => "maskContentUnits"
+        "maskunits" => "maskUnits"
+        "numoctaves" => "numOctaves"
+        "pathlength" => "pathLength"
+        "patterncontentunits" => "patternContentUnits"
+        "patterntransform" => "patternTransform"
+        "patternunits" => "patternUnits"
+        "pointsatx" => "pointsAtX"
+        "pointsaty" => "pointsAtY"
+        "pointsatz" => "pointsAtZ"
+        "preservealpha" => "preserveAlpha"
+        "preserveaspectratio" => "preserveAspectRatio"
+        "primitiveunits" => "primitiveUnits"
         "refx" => "refX"
         "refy" => "refY"
+        "repeatcount" => "repeatCount"
+        "repeatdur" => "repeatDur"
+        "requiredextensions" => "requiredExtensions"
+        "requiredfeatures" => "requiredFeatures"
+        "specularconstant" => "specularConstant"
+        "specularexponent" => "specularExponent"
         "spreadmethod" => "spreadMethod"
         "startoffset" => "startOffset"
-        "pathlength" => "pathLength"
+        "stddeviation" => "stdDeviation"
+        "stitchtiles" => "stitchTiles"
+        "surfacescale" => "surfaceScale"
+        "systemlanguage" => "systemLanguage"
+        "tablevalues" => "tableValues"
+        "targetx" => "targetX"
+        "targety" => "targetY"
+        "textlength" => "textLength"
+        "viewbox" => "viewBox"
+        "viewtarget" => "viewTarget"
+        "xchannelselector" => "xChannelSelector"
+        "ychannelselector" => "yChannelSelector"
+        "zoomandpan" => "zoomAndPan"
         _ => name.clone()
+    }
+}
+
+priv fn adjust_foreign_attr_ns(name: str) -> str {
+    match name {
+        "xlink:actuate" | "xlink:arcrole" | "xlink:href" | "xlink:role"
+        | "xlink:show" | "xlink:title" | "xlink:type" => XLINK_NS
+        "xml:lang" | "xml:space" => XML_NS
+        "xmlns" | "xmlns:xlink" => XMLNS_NS
+        _ => ""
     }
 }
 
@@ -166,7 +239,9 @@ priv fn adjust_svg_attrs(attrs: Vec<Attr>) -> Vec<Attr> {
     if attrs.is_empty() { return [] }
     let out: Vec<Attr> = Vec.with_capacity(attrs.len())
     for a in attrs {
-        out.push(Attr { name: adjust_svg_attr_name(a.name), value: a.value.clone() })
+        let name = adjust_svg_attr_name(a.name)
+        let ns = adjust_foreign_attr_ns(name)
+        out.push(Attr { name: move name, value: a.value.clone(), r#namespace: ns })
     }
     out
 }
@@ -180,7 +255,8 @@ priv fn adjust_mathml_attrs(attrs: Vec<Attr>) -> Vec<Attr> {
         } else {
             a.name.clone()
         }
-        out.push(Attr { name: move name, value: a.value.clone() })
+        let ns = adjust_foreign_attr_ns(name)
+        out.push(Attr { name: move name, value: a.value.clone(), r#namespace: ns })
     }
     out
 }
@@ -346,7 +422,7 @@ priv fn slice_decode_attr(input: str, start: u64, end: u64) -> str {
     if !has_amp {
         return replace_nul_with_fffd(v.to_owned())
     }
-    let decoded = decode_entities_slice(input, start, end)
+    let decoded = decode_entities_slice(input, start, end, true)
     if has_nul || has_nul_byte(decoded) {
         replace_nul_with_fffd(decoded)
     } else {
@@ -457,12 +533,21 @@ priv enum TokState {
     Data
     Rcdata(str)
     Rawtext(str)
+    RcdataFragment
+    RawtextFragment
     ScriptData
     Plaintext
 }
 
 priv enum Token {
-    Doctype { name: Option<str>, public_id: str, system_id: str }
+    Doctype {
+        name: Option<str>,
+        public_id: str,
+        system_id: str,
+        has_public: bool,
+        has_system: bool,
+        force_quirks: bool,
+    }
     StartTag { name: str, attrs: Vec<Attr>, self_closing: bool }
     EndTag(str)
     Comment(str)
@@ -746,7 +831,7 @@ priv fn Tokenizer.scan_bogus_comment(mut tok: Tokenizer, start: u64) -> Token {
     .Comment(move data)
 }
 
-priv fn scan_doctype_quoted(input: str, start: u64) -> (str, u64) {
+priv fn scan_doctype_quoted(input: str, start: u64) -> (str, u64, bool) {
     let n = input.len()
     let q = input.byte(start)
     let i = start + 1
@@ -760,10 +845,11 @@ priv fn scan_doctype_quoted(input: str, start: u64) -> (str, u64) {
     } else {
         ""
     }
+    let truncated = i >= n || input.byte(i) == '>'
     if i < n && input.byte(i) == q {
         i += 1
     }
-    (move val, i)
+    (move val, i, truncated)
 }
 
 priv fn Tokenizer.scan_doctype(mut tok: Tokenizer) -> Token {
@@ -774,6 +860,7 @@ priv fn Tokenizer.scan_doctype(mut tok: Tokenizer) -> Token {
     while i < n && !is_html_ws_byte(tok.input.byte(i)) && tok.input.byte(i) != '>' {
         i += 1
     }
+    let force_quirks = i >= n || i == name_start
     let name: Option<str> = if i > name_start {
         let nv: view str = tok.input[name_start..i]
         .Some(replace_nul_with_fffd(ascii_lower(nv.to_owned())))
@@ -782,36 +869,159 @@ priv fn Tokenizer.scan_doctype(mut tok: Tokenizer) -> Token {
     }
     let public_id = ""
     let system_id = ""
+    let has_public = false
+    let has_system = false
     while i < n && is_html_ws_byte(tok.input.byte(i)) { i += 1 }
     if i < n && tok.input.byte(i) != '>' {
         if starts_ci_at(tok.input, i, "public") {
             i += 6
             while i < n && is_html_ws_byte(tok.input.byte(i)) { i += 1 }
             if i < n && (tok.input.byte(i) == '"' || tok.input.byte(i) == '\'') {
-                let (pid, next_i) = scan_doctype_quoted(tok.input, i)
+                let (pid, next_i, trunc_p) = scan_doctype_quoted(tok.input, i)
                 public_id = move pid
+                has_public = true
+                if trunc_p { force_quirks = true }
                 i = next_i
                 while i < n && is_html_ws_byte(tok.input.byte(i)) { i += 1 }
                 if i < n && (tok.input.byte(i) == '"' || tok.input.byte(i) == '\'') {
-                    let (sid, next_j) = scan_doctype_quoted(tok.input, i)
+                    let (sid, next_j, trunc_s) = scan_doctype_quoted(tok.input, i)
                     system_id = move sid
+                    has_system = true
+                    if trunc_s { force_quirks = true }
                     i = next_j
+                } else if i < n && tok.input.byte(i) != '>' {
+                    force_quirks = true
                 }
+            } else {
+                force_quirks = true
             }
         } else if starts_ci_at(tok.input, i, "system") {
             i += 6
             while i < n && is_html_ws_byte(tok.input.byte(i)) { i += 1 }
             if i < n && (tok.input.byte(i) == '"' || tok.input.byte(i) == '\'') {
-                let (sid, next_i) = scan_doctype_quoted(tok.input, i)
+                let (sid, next_i, trunc_s) = scan_doctype_quoted(tok.input, i)
                 system_id = move sid
+                has_system = true
+                if trunc_s { force_quirks = true }
                 i = next_i
+            } else {
+                force_quirks = true
             }
+        } else {
+            force_quirks = true
         }
     }
     while i < n && tok.input.byte(i) != '>' { i += 1 }
-    if i < n { i += 1 }
+    if i < n {
+        i += 1
+    } else {
+        force_quirks = true
+    }
     tok.pos = i
-    .Doctype { name: move name, public_id: move public_id, system_id: move system_id }
+    .Doctype {
+        name: move name,
+        public_id: move public_id,
+        system_id: move system_id,
+        has_public,
+        has_system,
+        force_quirks,
+    }
+}
+
+priv fn starts_ci(s: str, prefix: str) -> bool {
+    starts_ci_at(s, 0, prefix)
+}
+
+priv fn is_quirks_public_id(pid: str, has_system: bool) -> bool {
+    if eq_ignore_ascii_case(pid, "-//W3O//DTD W3 HTML Strict 3.0//EN//")
+        || eq_ignore_ascii_case(pid, "-/W3C/DTD HTML 4.0 Transitional/EN")
+        || eq_ignore_ascii_case(pid, "HTML")
+    {
+        return true
+    }
+    if !has_system {
+        if starts_ci(pid, "-//W3C//DTD HTML 4.01 Frameset//")
+            || starts_ci(pid, "-//W3C//DTD HTML 4.01 Transitional//")
+        {
+            return true
+        }
+    }
+    starts_ci(pid, "+//Silmaril//dtd html Pro v0r11 19970101//")
+        || starts_ci(pid, "-//AS//DTD HTML 3.0 asWedit + extensions//")
+        || starts_ci(pid, "-//AdvaSoft Ltd//DTD HTML 3.0 asWedit + extensions//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.0 Level 1//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.0 Level 2//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.0 Strict Level 1//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.0 Strict Level 2//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.0 Strict//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.0//")
+        || starts_ci(pid, "-//IETF//DTD HTML 2.1E//")
+        || starts_ci(pid, "-//IETF//DTD HTML 3.0//")
+        || starts_ci(pid, "-//IETF//DTD HTML 3.2 Final//")
+        || starts_ci(pid, "-//IETF//DTD HTML 3.2//")
+        || starts_ci(pid, "-//IETF//DTD HTML 3//")
+        || starts_ci(pid, "-//IETF//DTD HTML Level 0//")
+        || starts_ci(pid, "-//IETF//DTD HTML Level 1//")
+        || starts_ci(pid, "-//IETF//DTD HTML Level 2//")
+        || starts_ci(pid, "-//IETF//DTD HTML Level 3//")
+        || starts_ci(pid, "-//IETF//DTD HTML Strict Level 0//")
+        || starts_ci(pid, "-//IETF//DTD HTML Strict Level 1//")
+        || starts_ci(pid, "-//IETF//DTD HTML Strict Level 2//")
+        || starts_ci(pid, "-//IETF//DTD HTML Strict Level 3//")
+        || starts_ci(pid, "-//IETF//DTD HTML Strict//")
+        || starts_ci(pid, "-//IETF//DTD HTML//")
+        || starts_ci(pid, "-//Metrius//DTD Metrius Presentational//")
+        || starts_ci(pid, "-//Microsoft//DTD Internet Explorer 2.0 HTML Strict//")
+        || starts_ci(pid, "-//Microsoft//DTD Internet Explorer 2.0 HTML//")
+        || starts_ci(pid, "-//Microsoft//DTD Internet Explorer 2.0 Tables//")
+        || starts_ci(pid, "-//Microsoft//DTD Internet Explorer 3.0 HTML Strict//")
+        || starts_ci(pid, "-//Microsoft//DTD Internet Explorer 3.0 HTML//")
+        || starts_ci(pid, "-//Microsoft//DTD Internet Explorer 3.0 Tables//")
+        || starts_ci(pid, "-//Netscape Comm. Corp.//DTD HTML//")
+        || starts_ci(pid, "-//Netscape Comm. Corp.//DTD Strict HTML//")
+        || starts_ci(pid, "-//O'Reilly and Associates//DTD HTML 2.0//")
+        || starts_ci(pid, "-//O'Reilly and Associates//DTD HTML Extended 1.0//")
+        || starts_ci(pid, "-//O'Reilly and Associates//DTD HTML Extended Relaxed 1.0//")
+        || starts_ci(pid, "-//SQ//DTD HTML 2.0 HoTMetaL + extensions//")
+        || starts_ci(pid, "-//SoftQuad Software//DTD HoTMetaL PRO 6.0::19990601::extensions to HTML 4.0//")
+        || starts_ci(pid, "-//SoftQuad//DTD HoTMetaL PRO 4.0::19971010::extensions to HTML 4.0//")
+        || starts_ci(pid, "-//Spyglass//DTD HTML 2.0 Extended//")
+        || starts_ci(pid, "-//Sun Microsystems Corp.//DTD HotJava HTML//")
+        || starts_ci(pid, "-//Sun Microsystems Corp.//DTD HotJava Strict HTML//")
+        || starts_ci(pid, "-//W3C//DTD HTML 3 1995-03-24//")
+        || starts_ci(pid, "-//W3C//DTD HTML 3.2 Draft//")
+        || starts_ci(pid, "-//W3C//DTD HTML 3.2 Final//")
+        || starts_ci(pid, "-//W3C//DTD HTML 3.2//")
+        || starts_ci(pid, "-//W3C//DTD HTML 3.2S Draft//")
+        || starts_ci(pid, "-//W3C//DTD HTML 4.0 Frameset//")
+        || starts_ci(pid, "-//W3C//DTD HTML 4.0 Transitional//")
+        || starts_ci(pid, "-//W3C//DTD HTML Experimental 19960712//")
+        || starts_ci(pid, "-//W3C//DTD HTML Experimental 970421//")
+        || starts_ci(pid, "-//W3C//DTD W3 HTML//")
+        || starts_ci(pid, "-//W3O//DTD W3 HTML 3.0//")
+        || starts_ci(pid, "-//WebTechs//DTD Mozilla HTML 2.0//")
+        || starts_ci(pid, "-//WebTechs//DTD Mozilla HTML//")
+}
+
+priv fn is_quirks_doctype(
+    name: Option<str>,
+    public_id: str,
+    system_id: str,
+    has_public: bool,
+    has_system: bool,
+    force_quirks: bool,
+) -> bool {
+    if force_quirks { return true }
+    if name != .Some("html") { return true }
+    if has_system
+        && eq_ignore_ascii_case(system_id, "http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd")
+    {
+        return true
+    }
+    if has_public && is_quirks_public_id(public_id, has_system) {
+        return true
+    }
+    false
 }
 
 priv fn Tokenizer.next_token(mut tok: Tokenizer, in_foreign: bool) -> Token {
@@ -823,6 +1033,18 @@ priv fn Tokenizer.next_token(mut tok: Tokenizer, in_foreign: bool) -> Token {
                 let rv: view str = tok.input[tok.pos..n]
                 tok.pos = n
                 return .Chars(replace_nul_with_fffd(rv.to_owned()))
+            }
+            .RawtextFragment => {
+                if tok.pos >= n { return .Eof }
+                let rv: view str = tok.input[tok.pos..n]
+                tok.pos = n
+                return .Chars(replace_nul_with_fffd(rv.to_owned()))
+            }
+            .RcdataFragment => {
+                if tok.pos >= n { return .Eof }
+                let decoded = decode_entities_slice(tok.input, tok.pos, n, false)
+                tok.pos = n
+                return .Chars(replace_nul_with_fffd(decoded))
             }
             .Rcdata(raw_tag) => {
                 let tag = raw_tag.clone()
@@ -974,7 +1196,7 @@ priv fn Tokenizer.next_token(mut tok: Tokenizer, in_foreign: bool) -> Token {
                     let rv: view str = tok.input[start..tok.pos]
                     return .Chars(rv.to_owned())
                 }
-                return .Chars(decode_entities_slice(tok.input, start, tok.pos))
+                return .Chars(decode_entities_slice(tok.input, start, tok.pos, false))
             }
         }
     }
@@ -1006,6 +1228,7 @@ priv enum Mode {
     BeforeHtml
     BeforeHead
     InHead
+    InHeadNoscript
     AfterHead
     InBody
     Text
@@ -1052,13 +1275,28 @@ priv struct Parser {
     form_el: Option<NodeId> = .None
     frameset_ok: bool = true
     foster_parenting: bool = false
+    quirks_mode: bool = false
+    scripting: bool = true
+    has_selectedcontent: bool = false
     skip_next_lf: bool = false
     is_fragment: bool = false
+    fragment_root: Option<NodeId> = .None
+    context_entry: Option<StackEntry> = .None
     pending_table_chars: std.bytes.Bytes
     pending_table_has_non_ws: bool = false
 }
 
-priv fn Parser.new(input: str, is_fragment: bool) -> Parser {
+priv fn ns_from_uri(ns_uri: str) -> Ns {
+    if ns_uri == SVG_NS {
+        .Svg
+    } else if ns_uri == MATHML_NS {
+        .MathMl
+    } else {
+        .Html
+    }
+}
+
+priv fn Parser.new(input: str, is_fragment: bool, scripting: bool) -> Parser {
     let est_nodes = std.num.min(input.len() / 24 + 16, 65536)
     let arena = Arena.with_capacity(est_nodes)
     let open_stack: Vec<StackEntry> = Vec.with_capacity(32)
@@ -1074,9 +1312,70 @@ priv fn Parser.new(input: str, is_fragment: bool) -> Parser {
         open_stack: move open_stack,
         afe: move afe,
         mode,
+        scripting,
         is_fragment,
         pending_table_chars: std.bytes.Bytes.new(),
     }
+}
+
+priv fn Parser.new_fragment(
+    input: str,
+    context_tag: str,
+    context_ns_uri: str,
+    scripting: bool,
+) -> Parser {
+    let est_nodes = std.num.min(input.len() / 24 + 16, 65536)
+    let arena = Arena.with_capacity(est_nodes)
+    let root_html = arena.create_element("html")
+    let ctx_ns = ns_from_uri(context_ns_uri)
+    let eff_ns_uri = match ctx_ns {
+        .Html => HTML_NS
+        .Svg => SVG_NS
+        .MathMl => MATHML_NS
+    }
+    let norm_tag = match ctx_ns {
+        .Html => ascii_lower(context_tag)
+        .Svg | .MathMl => context_tag.clone()
+    }
+    let ctx_id = arena.create_element_ns(eff_ns_uri, norm_tag)
+    let ctx_entry = StackEntry { id: ctx_id, ns: ctx_ns }
+
+    let open_stack: Vec<StackEntry> = Vec.with_capacity(32)
+    open_stack.push(StackEntry { id: root_html, ns: .Html })
+    let afe: Vec<AfeEntry> = Vec.with_capacity(16)
+    let tok = Tokenizer.new(input)
+    if ctx_ns == .Html {
+        if norm_tag == "title" || norm_tag == "textarea" {
+            tok.state = .RcdataFragment
+        } else if norm_tag == "style" || norm_tag == "xmp" || norm_tag == "iframe"
+            || norm_tag == "noembed" || norm_tag == "noframes" || norm_tag == "script"
+        {
+            tok.state = .RawtextFragment
+        } else if norm_tag == "noscript" && scripting {
+            tok.state = .RawtextFragment
+        } else if norm_tag == "plaintext" {
+            tok.state = .Plaintext
+        }
+    }
+    let template_modes: Vec<Mode> = []
+    if ctx_ns == .Html && norm_tag == "template" {
+        template_modes.push(.InTemplate)
+    }
+    let p = Parser {
+        arena: move arena,
+        tok: move tok,
+        open_stack: move open_stack,
+        afe: move afe,
+        template_modes: move template_modes,
+        mode: .InBody,
+        scripting,
+        is_fragment: true,
+        fragment_root: .Some(root_html),
+        context_entry: .Some(ctx_entry),
+        pending_table_chars: std.bytes.Bytes.new(),
+    }
+    p.reset_insertion_mode()
+    p
 }
 
 priv fn Parser.min_stack_len(p: Parser) -> u64 {
@@ -1086,6 +1385,15 @@ priv fn Parser.min_stack_len(p: Parser) -> u64 {
 priv fn Parser.current_entry(p: Parser) -> Option<StackEntry> {
     if p.open_stack.is_empty() { return .None }
     .Some(p.open_stack[p.open_stack.len() - 1])
+}
+
+priv fn Parser.adjusted_current_entry(p: Parser) -> Option<StackEntry> {
+    if p.is_fragment && p.open_stack.len() == 1 {
+        if p.context_entry is .Some(ce) {
+            return .Some(ce)
+        }
+    }
+    p.current_entry()
 }
 
 priv fn Parser.current_node(p: Parser) -> NodeId {
@@ -1301,7 +1609,8 @@ priv fn Parser.is_default_scope_boundary(p: Parser, entry: StackEntry) -> bool {
         .Element(el) => match entry.ns {
             .Html => el.tag == "applet" || el.tag == "caption" || el.tag == "html"
                 || el.tag == "table" || el.tag == "td" || el.tag == "th"
-                || el.tag == "marquee" || el.tag == "object" || el.tag == "template"
+                || el.tag == "marquee" || el.tag == "object" || el.tag == "select"
+                || el.tag == "template"
             .MathMl => el.tag == "mi" || el.tag == "mo" || el.tag == "mn" || el.tag == "ms"
                 || el.tag == "mtext" || el.tag == "annotation-xml"
             .Svg => is_svg_html_integration_tag(el.tag)
@@ -1545,6 +1854,9 @@ priv fn Parser.insert_element_ns(
         .MathMl => MATHML_NS
     }
     let is_tpl = ns == .Html && adj_tag == "template"
+    if ns == .Html && adj_tag == "selectedcontent" {
+        p.has_selectedcontent = true
+    }
     let nid = p.arena.alloc(.Element(ElementData {
         tag: move adj_tag,
         attrs: move adj_attrs,
@@ -1734,11 +2046,16 @@ priv fn Parser.reset_insertion_mode(mut p: Parser) {
     let idx = p.open_stack.len() - 1
     while true {
         let last = idx == 0
-        if p.is_fragment && last {
-            p.mode = .InBody
-            return
+        let e = if p.is_fragment && last {
+            if p.context_entry is .Some(ce) {
+                ce
+            } else {
+                p.mode = .InBody
+                return
+            }
+        } else {
+            p.open_stack[idx]
         }
-        let e = p.open_stack[idx]
         if e.ns == .Html {
             if p.arena.tag_of(e.id) is .Some(t) {
                 if t == "select" {
@@ -2007,7 +2324,7 @@ priv fn Parser.run_adoption_agency(mut p: Parser, subject: str) {
 
 priv fn Parser.should_use_foreign_rules(p: Parser, tok: Token) -> bool {
     if p.open_stack.is_empty() { return false }
-    let .Some(cur) = p.current_entry() else { return false }
+    let .Some(cur) = p.adjusted_current_entry() else { return false }
     if cur.ns == .Html { return false }
     if tok is .Eof { return false }
 
@@ -2036,8 +2353,17 @@ priv fn Parser.should_use_foreign_rules(p: Parser, tok: Token) -> bool {
 }
 
 priv fn Parser.in_foreign_for_tokenizer(p: Parser) -> bool {
-    let .Some(cur) = p.current_entry() else { return false }
+    let .Some(cur) = p.adjusted_current_entry() else { return false }
     cur.ns != .Html
+}
+
+priv fn Parser.dispatch_html_mode(mut p: Parser, tok: Token) {
+    let steps: u64 = 0
+    while steps < 32 {
+        steps += 1
+        let cur_mode = p.mode
+        if !p.process_in_mode(cur_mode, tok) { break }
+    }
 }
 
 priv fn Parser.pop_foreign_to_html(mut p: Parser) {
@@ -2055,9 +2381,15 @@ priv fn Parser.pop_foreign_to_html(mut p: Parser) {
 priv fn Parser.process_foreign(mut p: Parser, tok: Token) -> bool {
     match tok {
         .Chars(s) => {
+            let has_non_ws_non_nul = for i in 0..s.len() {
+                let b = s.byte(i)
+                if b != 0 && !is_html_ws_byte(b) { break true }
+            } else {
+                false
+            }
             let clean = replace_nul_with_fffd(s)
             p.insert_text(clean)
-            if !is_all_html_ws(clean) {
+            if has_non_ws_non_nul {
                 p.frameset_ok = false
             }
             false
@@ -2073,9 +2405,10 @@ priv fn Parser.process_foreign(mut p: Parser, tok: Token) -> bool {
                     || has_attr_name(attrs, "size"))
             if is_foreign_breakout_tag(name) || font_break {
                 p.pop_foreign_to_html()
-                return true
+                p.dispatch_html_mode(tok)
+                return false
             }
-            let cur_ns = match p.current_entry() {
+            let cur_ns = match p.adjusted_current_entry() {
                 .Some(e) => e.ns
                 .None => Ns.Html
             }
@@ -2085,7 +2418,8 @@ priv fn Parser.process_foreign(mut p: Parser, tok: Token) -> bool {
         .EndTag(name) => {
             if name == "br" || name == "p" {
                 p.pop_foreign_to_html()
-                return true
+                p.dispatch_html_mode(tok)
+                return false
             }
             let min_len = p.min_stack_len()
             let k = p.open_stack.len()
@@ -2093,8 +2427,8 @@ priv fn Parser.process_foreign(mut p: Parser, tok: Token) -> bool {
                 k -= 1
                 let e = p.open_stack[k]
                 if e.ns == .Html {
-                    let cur_mode = p.mode
-                    return p.process_in_mode(cur_mode, tok)
+                    p.dispatch_html_mode(tok)
+                    return false
                 }
                 if p.arena.tag_of(e.id) is .Some(t) {
                     if eq_ignore_ascii_case(t, name) {
@@ -2116,7 +2450,15 @@ priv fn Parser.process_in_mode(mut p: Parser, mode: Mode, tok: Token) -> bool {
                 p.insert_comment_at(ROOT_NODE, data)
                 false
             }
-            .Doctype { name, public_id, system_id } => {
+            .Doctype { name, public_id, system_id, has_public, has_system, force_quirks } => {
+                p.quirks_mode = is_quirks_doctype(
+                    name,
+                    public_id,
+                    system_id,
+                    has_public,
+                    has_system,
+                    force_quirks,
+                )
                 p.arena.doctype_name = name.clone()
                 let dt_name = name ?? ""
                 let dt_id = p.arena.create_doctype(dt_name, public_id, system_id)
@@ -2125,6 +2467,7 @@ priv fn Parser.process_in_mode(mut p: Parser, mode: Mode, tok: Token) -> bool {
                 false
             }
             _ => {
+                p.quirks_mode = true
                 p.mode = .BeforeHtml
                 true
             }
@@ -2215,11 +2558,22 @@ priv fn Parser.process_in_mode(mut p: Parser, mode: Mode, tok: Token) -> bool {
                     p.mode = .Text
                     return false
                 }
-                if name == "noframes" || name == "style" || name == "noscript" {
+                if name == "noframes" || name == "style" {
                     let _ = p.insert_html_element(name, attrs)
                     p.tok.state = .Rawtext(name.clone())
                     p.original_mode = p.mode
                     p.mode = .Text
+                    return false
+                }
+                if name == "noscript" {
+                    let _ = p.insert_html_element("noscript", attrs)
+                    if p.scripting {
+                        p.tok.state = .Rawtext("noscript")
+                        p.original_mode = p.mode
+                        p.mode = .Text
+                    } else {
+                        p.mode = .InHeadNoscript
+                    }
                     return false
                 }
                 if name == "script" {
@@ -2282,6 +2636,33 @@ priv fn Parser.process_in_mode(mut p: Parser, mode: Mode, tok: Token) -> bool {
             _ => {
                 p.pop_open()
                 p.mode = .AfterHead
+                true
+            }
+        }
+
+        .InHeadNoscript => match tok {
+            .Doctype { .. } => false
+            .StartTag { name, .. } if name == "html" => p.process_in_mode(.InBody, tok)
+            .EndTag(name) if name == "noscript" => {
+                p.pop_open()
+                p.mode = .InHead
+                false
+            }
+            .Chars(s) if is_all_html_ws(s) => p.process_in_mode(.InHead, tok)
+            .Comment(_) => p.process_in_mode(.InHead, tok)
+            .StartTag { name, .. } if name == "basefont" || name == "bgsound"
+                || name == "link" || name == "meta" || name == "noframes" || name == "style" =>
+                p.process_in_mode(.InHead, tok)
+            .EndTag(name) if name == "br" => {
+                p.pop_open()
+                p.mode = .InHead
+                true
+            }
+            .StartTag { name, .. } if name == "head" || name == "noscript" => false
+            .EndTag(_) => false
+            _ => {
+                p.pop_open()
+                p.mode = .InHead
                 true
             }
         }
@@ -2833,6 +3214,7 @@ priv fn Parser.process_in_select(mut p: Parser, tok: Token) -> bool {
         .Chars(s) => {
             let clean = strip_nuls(s)
             if !clean.is_empty() {
+                p.reconstruct_afe()
                 p.insert_text(clean)
             }
             false
@@ -2851,6 +3233,7 @@ priv fn Parser.process_in_select(mut p: Parser, tok: Token) -> bool {
                 if p.current_is_html("option") {
                     p.pop_open()
                 }
+                p.reconstruct_afe()
                 let _ = p.insert_html_element("option", attrs)
                 return false
             }
@@ -2861,6 +3244,7 @@ priv fn Parser.process_in_select(mut p: Parser, tok: Token) -> bool {
                 if p.current_is_html("optgroup") {
                     p.pop_open()
                 }
+                p.reconstruct_afe()
                 let _ = p.insert_html_element("optgroup", attrs)
                 return false
             }
@@ -2880,7 +3264,7 @@ priv fn Parser.process_in_select(mut p: Parser, tok: Token) -> bool {
                 p.reset_insertion_mode()
                 return false
             }
-            if name == "input" || name == "keygen" || name == "textarea" {
+            if name == "input" {
                 if !p.has_in_scope("select") { return false }
                 p.pop_until_html_tag("select")
                 p.reset_insertion_mode()
@@ -3011,7 +3395,9 @@ priv fn Parser.process_in_body(mut p: Parser, tok: Token) -> bool {
         }
         .StartTag { name, attrs, self_closing } => {
             if name == "html" {
-                if !p.open_stack.is_empty() && p.is_html_tag(p.open_stack[0], "html") {
+                if !p.has_html_on_stack("template") && !p.open_stack.is_empty()
+                    && p.is_html_tag(p.open_stack[0], "html")
+                {
                     p.merge_missing_attrs(p.open_stack[0].id, attrs)
                 }
                 return false
@@ -3020,7 +3406,9 @@ priv fn Parser.process_in_body(mut p: Parser, tok: Token) -> bool {
                 return p.process_in_mode(.InHead, tok)
             }
             if name == "body" {
-                if p.open_stack.len() >= 2 && p.is_html_tag(p.open_stack[1], "body") {
+                if !p.has_html_on_stack("template") && p.open_stack.len() >= 2
+                    && p.is_html_tag(p.open_stack[1], "body")
+                {
                     p.frameset_ok = false
                     p.merge_missing_attrs(p.open_stack[1].id, attrs)
                 }
@@ -3191,7 +3579,7 @@ priv fn Parser.process_in_body(mut p: Parser, tok: Token) -> bool {
                 return false
             }
             if name == "table" {
-                if p.has_in_button_scope("p") {
+                if !p.quirks_mode && p.has_in_button_scope("p") {
                     p.close_p_element()
                 }
                 let _ = p.insert_html_element("table", attrs)
@@ -3269,7 +3657,7 @@ priv fn Parser.process_in_body(mut p: Parser, tok: Token) -> bool {
                 p.mode = .Text
                 return false
             }
-            if name == "noembed" || name == "noscript" {
+            if name == "noembed" || (name == "noscript" && p.scripting) {
                 let _ = p.insert_html_element(name, attrs)
                 p.tok.state = .Rawtext(name.clone())
                 p.original_mode = p.mode
@@ -3463,6 +3851,63 @@ priv fn Parser.dispatch_chars(mut p: Parser, move raw: str) {
     }
 }
 
+priv fn Parser.populate_selectedcontent(mut p: Parser) {
+    let n = p.arena.nodes.len()
+    for i in 0..n {
+        let is_select = match p.arena.nodes[i].kind {
+            .Element(el) => el.is_html_namespace() && el.tag == "select"
+            _ => false
+        }
+        if !is_select { continue }
+        let select_id = NodeId { raw: i.to_u32() }
+        let sc_opt: Option<NodeId> = .None
+        let first_opt: Option<NodeId> = .None
+        let chosen_opt: Option<NodeId> = .None
+        let stack: Vec<NodeId> = []
+        let cur = p.arena.nodes[select_id.index()].last_child
+        while cur is .Some(cid) {
+            stack.push(cid)
+            cur = p.arena.nodes[cid.index()].prev_sibling
+        }
+        while !stack.is_empty() {
+            let last = stack.len() - 1
+            let nid = stack[last]
+            stack.truncate(last)
+            if p.arena.nodes[nid.index()].kind is .Element(el) {
+                if el.is_html_namespace() {
+                    if el.tag == "select" || el.tag == "template" {
+                        continue
+                    }
+                    if el.tag == "selectedcontent" && sc_opt.is_none() {
+                        sc_opt = .Some(nid)
+                    }
+                    if el.tag == "option" {
+                        if first_opt.is_none() {
+                            first_opt = .Some(nid)
+                        }
+                        if el.attr("selected").is_some() {
+                            chosen_opt = .Some(nid)
+                        }
+                    }
+                }
+            }
+            let c = p.arena.nodes[nid.index()].last_child
+            while c is .Some(cid) {
+                stack.push(cid)
+                c = p.arena.nodes[cid.index()].prev_sibling
+            }
+        }
+        let .Some(sc_id) = sc_opt else { continue }
+        let target_opt = if chosen_opt.is_some() { chosen_opt } else { first_opt }
+        let .Some(opt_id) = target_opt else { continue }
+        let opt_kids = p.arena.children_ids(opt_id)
+        for kid in opt_kids {
+            let cloned = p.arena.clone_node(kid, true)
+            p.arena.append_child(sc_id, cloned)
+        }
+    }
+}
+
 priv fn Parser.run(mut p: Parser) {
     while true {
         let foreign = p.in_foreign_for_tokenizer()
@@ -3476,6 +3921,15 @@ priv fn Parser.run(mut p: Parser) {
                     let last_tpl = p.declarative_shadows[p.declarative_shadows.len() - 1].tpl_id
                     p.finalize_declarative_shadow(last_tpl)
                 }
+                if p.has_selectedcontent {
+                    p.populate_selectedcontent()
+                }
+                if p.fragment_root is .Some(root_html) {
+                    let kids = p.arena.children_ids(root_html)
+                    for cid in kids {
+                        p.arena.append_child(ROOT_NODE, cid)
+                    }
+                }
                 break
             }
             other => {
@@ -3486,11 +3940,21 @@ priv fn Parser.run(mut p: Parser) {
     }
 }
 
-/// Parse an HTML fragment into a flat `Arena` without synthesizing `<html>`/`<head>`/`<body>`.
-pub fn parse_html_fragment(input: str) -> Arena {
-    let p = Parser.new(input, true)
+/// Parse an HTML fragment in the given context element (`context_tag`, `context_ns`)
+/// per WHATWG §13.4 HTML fragment parsing algorithm.
+pub fn parse_html_fragment_with_context(
+    input: str,
+    context_tag: str,
+    context_ns: str,
+) -> Arena {
+    let p = Parser.new_fragment(input, context_tag, context_ns, true)
     p.run()
     p.arena
+}
+
+/// Parse an HTML fragment into a flat `Arena` without synthesizing `<html>`/`<head>`/`<body>`.
+pub fn parse_html_fragment(input: str) -> Arena {
+    parse_html_fragment_with_context(input, "body", HTML_NS)
 }
 
 /// Idiomatic alias for `parse_html_fragment`.
@@ -3498,11 +3962,17 @@ pub fn parse_fragment(input: str) -> Arena {
     parse_html_fragment(input)
 }
 
-/// Parse a full HTML5 document into a flat `Arena` using WHATWG insertion modes.
-pub fn parse_html(input: str) -> Arena {
-    let p = Parser.new(input, false)
+/// Parse a full HTML5 document into a flat `Arena` with explicit scripting flag
+/// (`scripting = false` enables `<noscript>` tree parsing per WHATWG §13.2.6.4.5).
+pub fn parse_html_with_scripting(input: str, scripting: bool) -> Arena {
+    let p = Parser.new(input, false, scripting)
     p.run()
     p.arena
+}
+
+/// Parse a full HTML5 document into a flat `Arena` using WHATWG insertion modes.
+pub fn parse_html(input: str) -> Arena {
+    parse_html_with_scripting(input, true)
 }
 
 /// Extract reader-visible text from an HTML string using WHATWG HTML5 parsing.
@@ -3521,249 +3991,4 @@ pub fn text(src: str) -> str {
 /// all elements) in document order as `TagInfo` records.
 pub fn tags(src: str, tag_name: str) -> Vec<TagInfo> {
     parse_html(src).tags(tag_name)
-}
-
-priv fn push_utf8_codepoint(mut out: std.bytes.Bytes, cp: u32) {
-    let valid = if cp == 0 || cp > 0x10_FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
-        0xFFFD
-    } else {
-        cp
-    }
-    if valid < 0x80 {
-        out.push_byte(valid.to_u8())
-    } else if valid < 0x800 {
-        out.push_byte((0xC0 | (valid >> 6)).to_u8())
-        out.push_byte((0x80 | (valid & 0x3F)).to_u8())
-    } else if valid < 0x10000 {
-        out.push_byte((0xE0 | (valid >> 12)).to_u8())
-        out.push_byte((0x80 | ((valid >> 6) & 0x3F)).to_u8())
-        out.push_byte((0x80 | (valid & 0x3F)).to_u8())
-    } else {
-        out.push_byte((0xF0 | (valid >> 18)).to_u8())
-        out.push_byte((0x80 | ((valid >> 12) & 0x3F)).to_u8())
-        out.push_byte((0x80 | ((valid >> 6) & 0x3F)).to_u8())
-        out.push_byte((0x80 | (valid & 0x3F)).to_u8())
-    }
-}
-
-priv fn parse_hex_codepoint_slice(s: str, start: u64, end: u64) -> Option<u32> {
-    if start >= end { return .None }
-    let acc: u32 = 0
-    for i in start..end {
-        let b = s.byte(i)
-        let d: u32 = if b >= '0' && b <= '9' {
-            (b - '0').to_u32()
-        } else if b >= 'a' && b <= 'f' {
-            (10 + (b - 'a')).to_u32()
-        } else if b >= 'A' && b <= 'F' {
-            (10 + (b - 'A')).to_u32()
-        } else {
-            return .None
-        }
-        if acc <= 0x10_FFFF {
-            acc = (acc << 4) | d
-        }
-    }
-    .Some(acc)
-}
-
-priv fn parse_dec_codepoint_slice(s: str, start: u64, end: u64) -> Option<u32> {
-    if start >= end { return .None }
-    let acc: u32 = 0
-    for i in start..end {
-        let b = s.byte(i)
-        if b < '0' || b > '9' { return .None }
-        let d: u32 = (b - '0').to_u32()
-        if acc <= 0x10_FFFF {
-            acc = acc * 10 + d
-        }
-    }
-    .Some(acc)
-}
-
-priv fn named_entity_codepoint(entity: str) -> Option<u32> {
-    match entity {
-        "amp" | "AMP" => .Some(0x0026)
-        "lt" | "LT" => .Some(0x003C)
-        "gt" | "GT" => .Some(0x003E)
-        "quot" | "QUOT" => .Some(0x0022)
-        "apos" => .Some(0x0027)
-        "nbsp" => .Some(0x00A0)
-        "ensp" => .Some(0x2002)
-        "emsp" => .Some(0x2003)
-        "thinsp" => .Some(0x2009)
-        "shy" => .Some(0x00AD)
-        "ndash" => .Some(0x2013)
-        "mdash" => .Some(0x2014)
-        "hellip" => .Some(0x2026)
-        "lsquo" => .Some(0x2018)
-        "rsquo" => .Some(0x2019)
-        "sbquo" => .Some(0x201A)
-        "ldquo" => .Some(0x201C)
-        "rdquo" => .Some(0x201D)
-        "bdquo" => .Some(0x201E)
-        "lsaquo" => .Some(0x2039)
-        "rsaquo" => .Some(0x203A)
-        "laquo" => .Some(0x00AB)
-        "raquo" => .Some(0x00BB)
-        "bull" => .Some(0x2022)
-        "middot" => .Some(0x00B7)
-        "prime" => .Some(0x2032)
-        "Prime" => .Some(0x2033)
-        "dagger" => .Some(0x2020)
-        "Dagger" => .Some(0x2021)
-        "iexcl" => .Some(0x00A1)
-        "iquest" => .Some(0x00BF)
-        "copy" | "COPY" => .Some(0x00A9)
-        "reg" | "REG" => .Some(0x00AE)
-        "trade" => .Some(0x2122)
-        "sect" => .Some(0x00A7)
-        "para" => .Some(0x00B6)
-        "deg" => .Some(0x00B0)
-        "euro" => .Some(0x20AC)
-        "pound" => .Some(0x00A3)
-        "yen" => .Some(0x00A5)
-        "cent" => .Some(0x00A2)
-        "curren" => .Some(0x00A4)
-        "permil" => .Some(0x2030)
-        "micro" => .Some(0x00B5)
-        "brvbar" => .Some(0x00A6)
-        "not" => .Some(0x00AC)
-        "times" => .Some(0x00D7)
-        "divide" => .Some(0x00F7)
-        "plusmn" => .Some(0x00B1)
-        "minus" => .Some(0x2212)
-        "ne" => .Some(0x2260)
-        "le" => .Some(0x2264)
-        "ge" => .Some(0x2265)
-        "asymp" => .Some(0x2248)
-        "equiv" => .Some(0x2261)
-        "infin" => .Some(0x221E)
-        "sum" => .Some(0x2211)
-        "prod" => .Some(0x220F)
-        "radic" => .Some(0x221A)
-        "int" => .Some(0x222B)
-        "part" => .Some(0x2202)
-        "nabla" => .Some(0x2207)
-        "frac12" => .Some(0x00BD)
-        "frac14" => .Some(0x00BC)
-        "frac34" => .Some(0x00BE)
-        "sup1" => .Some(0x00B9)
-        "sup2" => .Some(0x00B2)
-        "sup3" => .Some(0x00B3)
-        "larr" => .Some(0x2190)
-        "uarr" => .Some(0x2191)
-        "rarr" => .Some(0x2192)
-        "darr" => .Some(0x2193)
-        "harr" => .Some(0x2194)
-        "lArr" => .Some(0x21D0)
-        "uArr" => .Some(0x21D1)
-        "rArr" => .Some(0x21D2)
-        "dArr" => .Some(0x21D3)
-        "hArr" => .Some(0x21D4)
-        "alpha" => .Some(0x03B1)
-        "beta" => .Some(0x03B2)
-        "gamma" => .Some(0x03B3)
-        "delta" => .Some(0x03B4)
-        "epsilon" => .Some(0x03B5)
-        "zeta" => .Some(0x03B6)
-        "eta" => .Some(0x03B7)
-        "theta" => .Some(0x03B8)
-        "iota" => .Some(0x03B9)
-        "kappa" => .Some(0x03BA)
-        "lambda" => .Some(0x03BB)
-        "mu" => .Some(0x03BC)
-        "nu" => .Some(0x03BD)
-        "xi" => .Some(0x03BE)
-        "pi" => .Some(0x03C0)
-        "rho" => .Some(0x03C1)
-        "sigma" => .Some(0x03C3)
-        "tau" => .Some(0x03C4)
-        "phi" => .Some(0x03C6)
-        "chi" => .Some(0x03C7)
-        "psi" => .Some(0x03C8)
-        "omega" => .Some(0x03C9)
-        "Gamma" => .Some(0x0393)
-        "Delta" => .Some(0x0394)
-        "Theta" => .Some(0x0398)
-        "Lambda" => .Some(0x039B)
-        "Pi" => .Some(0x03A0)
-        "Sigma" => .Some(0x03A3)
-        "Phi" => .Some(0x03A6)
-        "Psi" => .Some(0x03A8)
-        "Omega" => .Some(0x03A9)
-        "spades" => .Some(0x2660)
-        "clubs" => .Some(0x2663)
-        "hearts" => .Some(0x2665)
-        "diams" => .Some(0x2666)
-        _ => .None
-    }
-}
-
-priv fn decode_entity_slice_into(input: str, start: u64, end: u64, mut out: std.bytes.Bytes) -> bool {
-    if start >= end { return false }
-    if input.byte(start) == '#' {
-        if start + 1 < end && (input.byte(start + 1) == 'x' || input.byte(start + 1) == 'X') {
-            if parse_hex_codepoint_slice(input, start + 2, end) is .Some(cp) {
-                push_utf8_codepoint(mut out, cp)
-                return true
-            }
-            return false
-        }
-        if parse_dec_codepoint_slice(input, start + 1, end) is .Some(cp) {
-            push_utf8_codepoint(mut out, cp)
-            return true
-        }
-        return false
-    }
-    let ev: view str = input[start..end]
-    if named_entity_codepoint(ev.to_owned()) is .Some(cp) {
-        push_utf8_codepoint(mut out, cp)
-        return true
-    }
-    false
-}
-
-priv fn decode_entities_slice(input: str, start: u64, end: u64) -> str {
-    let out = std.bytes.Bytes.with_capacity(end - start)
-    let i = start
-    while i < end {
-        if input.byte(i) == '&' {
-            let semi: Option<u64> = .None
-            let limit = std.num.min(end, i + 32)
-            for j in (i + 1)..limit {
-                let b = input.byte(j)
-                if b == ';' {
-                    semi = .Some(j)
-                    break
-                }
-                if b == '&' || b == '<' || is_ascii_ws(b) {
-                    break
-                }
-            }
-            if semi is .Some(s_idx) {
-                if decode_entity_slice_into(input, i + 1, s_idx, mut out) {
-                    i = s_idx + 1
-                    continue
-                }
-            }
-            out.push_byte('&')
-            i += 1
-        } else {
-            let run_start = i
-            i += 1
-            while i < end && input.byte(i) != '&' {
-                i += 1
-            }
-            let rv: view str = input[run_start..i]
-            out.push_str(rv.to_owned())
-        }
-    }
-    out.to_str() ?? ""
-}
-
-/// Decode common named and numeric HTML character references.
-pub fn decode_entities(input: str) -> str {
-    if !input.contains("&") { return input.clone() }
-    decode_entities_slice(input, 0, input.len())
 }
