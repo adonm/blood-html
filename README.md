@@ -1,3 +1,9 @@
+> **Moved to [`adonm/blood-web`](https://github.com/adonm/blood-web):** This package is now maintained inside the unified 10-package `blood-web` workspace at `pkg/html`.
+>
+> ```sh
+> blood pkg add github:adonm/blood-web@v0.7.3 --path pkg/html
+> ```
+
 # blood-html (`html`)
 
 Pure-[Blood](https://github.com/anomalyco/blood) (`caps: []`, `deps: []`, zero `unsafe`, zero FFI) **WHATWG HTML5** tokenizer, tree builder, and flat value-type DOM arena (`namespace html`).
